@@ -1,0 +1,232 @@
+/* =====================================================================
+   RADAR OPERATIVO · Conexión con Supabase
+   - Pantalla de ingreso / registro / recuperar contraseña
+   - Guarda el progreso de cada postulante en la nube
+   - Carga el banco de preguntas desde la base de datos
+   - Ranking y comunidad reales
+   Si config.js no está configurado, no hace nada (modo demo).
+   ===================================================================== */
+(() => {
+  const C = window.RADAR_CONFIG || {};
+  const READY = C.url && C.anonKey && !/TU_PROYECTO/.test(C.url) && !/TU_ANON/.test(C.anonKey) && window.supabase;
+  if (!READY) { console.info('Radar Operativo: modo demo (Supabase no configurado)'); return; }
+
+  const sb = window.supabase.createClient(C.url, C.anonKey);
+  window.sb = sb;
+  const REDIRECT = location.origin + location.pathname;
+  let ME = null, PROF = null, entering = false, syncT = null, lastRank = 0;
+  let inRecovery = /type=recovery/.test(location.hash);
+
+  /* ---------- estilos de la pantalla de ingreso ---------- */
+  const st = document.createElement('style');
+  st.textContent = `
+  .auth{position:absolute;inset:0;z-index:70;display:flex;flex-direction:column;padding:70px 26px 30px;overflow-y:auto;
+    background:radial-gradient(500px 360px at 50% 0%,rgba(66,180,250,.16),transparent 70%),linear-gradient(180deg,#0f2a58,#081936 55%,#06132b);
+    transition:opacity .45s,transform .45s}
+  .auth.out{opacity:0;transform:scale(1.04);pointer-events:none}
+  .auth .logo{display:block;height:180px;width:auto;max-width:70%;margin:0 auto 16px;object-fit:contain;filter:drop-shadow(0 10px 30px rgba(0,0,0,.6)) drop-shadow(0 0 40px rgba(255,210,90,.18));animation:logoIn .9s cubic-bezier(.2,.8,.2,1) both}
+  .auth .logo.fallback{width:96px;height:96px;border-radius:28px;filter:drop-shadow(0 0 30px rgba(66,180,250,.4))}
+  @keyframes logoIn{from{opacity:0;transform:translateY(-14px) scale(.92)}to{opacity:1;transform:none}}
+  .auth{padding-top:56px!important}
+  .auth h1{text-align:center;font-size:22px;letter-spacing:.16em;font-weight:600}
+  .auth .sub{text-align:center;color:var(--mut);font-size:13px;margin:6px 0 26px}
+  .auth form{display:grid;gap:12px}
+  .auth label{font-size:12px;color:var(--mut);display:grid;gap:6px}
+  .auth input{height:48px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);
+    padding:0 14px;font:inherit;font-size:15px;outline:none;transition:border-color .2s,box-shadow .2s}
+  .auth input:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(66,180,250,.15)}
+  .auth .err{min-height:18px;font-size:12.5px;color:var(--red);text-align:center}
+  .auth .ok{font-size:13.5px;color:#cfdfe9;text-align:center;line-height:1.5;padding:14px;border-radius:14px;background:var(--gdim);border:1px solid var(--line2)}
+  .auth .links{display:flex;justify-content:space-between;font-size:13px;margin-top:4px}
+  .auth .links a{color:var(--g);cursor:pointer}
+  .auth .or{display:flex;align-items:center;gap:10px;color:var(--mut2);font-size:12px;margin:6px 0}
+  .auth .or::before,.auth .or::after{content:"";flex:1;height:1px;background:var(--line)}
+  .auth .gbtn{background:#fff;color:#1f1f1f;box-shadow:none}
+  .auth .spin{width:34px;height:34px;margin:40px auto;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--g);animation:spin 1s linear infinite}
+  .auth .foot{margin-top:auto;padding-top:20px;text-align:center;font-size:11px;color:var(--mut2)}
+  .pf input{width:100%;height:46px;border-radius:13px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);padding:0 14px;font:inherit;outline:none;margin:6px 0 12px}
+  .pf input:focus{border-color:var(--g)}
+  .pf label{font-size:12px;color:var(--mut)}`;
+  document.head.appendChild(st);
+
+  const ov = document.createElement('div');
+  ov.className = 'auth';
+  document.getElementById('phone').appendChild(ov);
+
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ERR = {
+    'Invalid login credentials': 'Correo o contraseña incorrectos.',
+    'User already registered': 'Ese correo ya está registrado. Ingresa con tu contraseña.',
+    'Email not confirmed': 'Primero confirma tu correo (revisa tu bandeja y spam).',
+    'Password should be at least 6 characters.': 'La contraseña debe tener al menos 6 caracteres.',
+    'Unable to validate email address: invalid format': 'El correo no es válido.',
+    'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.'
+  };
+  const tr = (e) => ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.';
+  const google = () => C.google ? `<div class="or">o</div>
+      <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#347ca8" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>` : '';
+
+  function view(v, msg = '') {
+    ov.classList.remove('out');
+    const top = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>RETO AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
+    const foot = `<div class="foot">«Siempre Arriba»</div>`;
+    if (v === 'loading') { ov.innerHTML = top + '<div class="spin"></div>'; return; }
+    if (v === 'check') {
+      ov.innerHTML = top + `<div class="ok">📩 Te enviamos un correo a <b>${esc(msg)}</b>.<br>Ábrelo y toca el enlace para activar tu cuenta. Luego vuelve aquí e ingresa.</div>
+        <button class="btn dark" style="margin-top:16px" id="back">Volver a ingresar</button>` + foot;
+      ov.querySelector('#back').onclick = () => view('login'); return;
+    }
+    const F = {
+      login: { t: 'Ingresar', f: `<label>Correo<input name="email" type="email" autocomplete="email" required></label>
+               <label>Contraseña<input name="pass" type="password" autocomplete="current-password" required minlength="6"></label>`,
+               l: `<a data-v="reset">¿Olvidaste tu contraseña?</a><a data-v="signup">Crear cuenta</a>` },
+      signup: { t: 'Crear cuenta', f: `<label>Nombre y apellido<input name="name" autocomplete="name" required maxlength="60"></label>
+               <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+               <label>Contraseña (mínimo 6 caracteres)<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`,
+               l: `<span></span><a data-v="login">Ya tengo cuenta</a>` },
+      reset: { t: 'Enviar enlace', f: `<label>Correo de tu cuenta<input name="email" type="email" autocomplete="email" required></label>`,
+               l: `<span></span><a data-v="login">Volver</a>` },
+      newpass: { t: 'Guardar contraseña', f: `<label>Nueva contraseña<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`, l: '' }
+    }[v];
+    ov.innerHTML = top + `<form novalidate>${F.f}<div class="err">${esc(msg)}</div><button class="btn" type="submit">${F.t}</button>
+      ${v === 'login' || v === 'signup' ? google() : ''}<div class="links">${F.l}</div></form>` + foot;
+    ov.querySelectorAll('[data-v]').forEach((a) => (a.onclick = () => view(a.dataset.v)));
+    const g = ov.querySelector('#gBtn');
+    if (g) g.onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT } });
+    const form = ov.querySelector('form');
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(form)), btn = form.querySelector('[type=submit]'), err = form.querySelector('.err');
+      if (!form.checkValidity()) { err.textContent = 'Completa todos los campos correctamente.'; return; }
+      btn.disabled = true; err.textContent = '';
+      try {
+        if (v === 'login') {
+          const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.pass });
+          if (error) throw error;
+        } else if (v === 'signup') {
+          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim() }, emailRedirectTo: REDIRECT } });
+          if (error) throw error;
+          if (!data.session) return view('check', d.email.trim());
+        } else if (v === 'reset') {
+          const { error } = await sb.auth.resetPasswordForEmail(d.email.trim(), { redirectTo: REDIRECT });
+          if (error) throw error;
+          return view('check', d.email.trim());
+        } else if (v === 'newpass') {
+          const { data, error } = await sb.auth.updateUser({ password: d.pass });
+          if (error) throw error;
+          toast(`${ic('check', 16)} Contraseña actualizada`);
+          inRecovery = false;
+          return enter(data.user);
+        }
+      } catch (ex) { err.textContent = tr(ex); btn.disabled = false; }
+    };
+  }
+
+  /* ---------- estado inicial de un postulante nuevo (todo en cero) ---------- */
+  const fresh = () => defaults(); // todo en cero: solo datos reales del postulante
+  const cloudPts = () => myPts();
+  const COLORS = ['#ffd166', '#8ecae6', '#f4a261', '#cdb4db', '#6d9fbe', '#f28482', '#42b4fa'];
+  const color = (id) => COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+  const short = (n) => { const p = (n || 'Postulante').trim().split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); };
+  const level = (p) => rankOf(p).name;
+
+  async function refreshRank(force) {
+    if (!ME || (!force && Date.now() - lastRank < 15000)) return;
+    lastRank = Date.now();
+    const [r, lb, cm] = await Promise.all([sb.rpc('my_rank'), sb.rpc('get_leaderboard', { lim: 20 }), sb.rpc('community_stats')]);
+    if (r.data?.[0]) { window.CLOUD_RANK = Number(r.data[0].pos); window.CLOUD_TOTAL = Math.max(1, Number(r.data[0].total)); }
+    if (lb.data) window.CLOUD_LB = lb.data.map((u) => ({ n: u.user_id === ME.id ? 'Tú' : short(u.full_name), c: color(u.user_id), lv: level(u.points), p: u.points, me: u.user_id === ME.id }));
+    if (cm.data?.[0]) window.CLOUD_COMM = { total: Number(cm.data[0].total), online: Math.max(1, Number(cm.data[0].online)) };
+  }
+
+  async function loadQuestions() {
+    const { data, error } = await sb.from('questions').select('subject,question,options,answer,explanation').eq('active', true);
+    if (error || !data?.length) return;
+    const by = {};
+    data.forEach((q) => (by[q.subject] ||= []).push([q.question, q.options, q.answer, q.explanation || '']));
+    Object.keys(by).forEach((k) => { if (Q[k]) Q[k] = by[k]; });
+  }
+
+  async function loadNews() {
+    const { data } = await sb.from('announcements').select('id,title,body,created_at').eq('active', true).order('created_at', { ascending: false }).limit(3);
+    window.CLOUD_NEWS = data || [];
+  }
+
+  async function push() {
+    if (!ME) return;
+    const { tab, ...data } = S;
+    const { error } = await sb.from('progress').upsert({
+      user_id: ME.id, data, points: cloudPts(), answered: S.answered, correct: S.correct, updated_at: new Date().toISOString()
+    });
+    if (error) console.warn('No se pudo guardar en la nube:', error.message);
+    else refreshRank();
+  }
+  window.onSave = () => { if (!ME) return; clearTimeout(syncT); syncT = setTimeout(push, 1200); };
+  window.addEventListener('pagehide', () => { if (syncT) { clearTimeout(syncT); push(); } });
+
+  window.logAttempt = (kind, subject, correct, total) => ME && sb.from('attempts').insert({ kind, subject, correct, total }).then(({ error }) => error && console.warn(error.message));
+  window.logFit = (test, value, score) => ME && sb.from('fitness_results').insert({ test, value, score }).then(({ error }) => error && console.warn(error.message));
+
+  async function enter(user) {
+    if (entering || ME?.id === user.id) return;
+    entering = true;
+    view('loading');
+    try {
+      ME = user;
+      KEY = 'radar-eofap-v2:' + user.id;
+      const [p, g] = await Promise.all([
+        sb.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+        sb.from('progress').select('data').eq('user_id', user.id).maybeSingle()
+      ]);
+      PROF = p.data || { full_name: user.email, role: 'postulante', email: user.email };
+      const cloud = g.data?.data;
+      let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      const base = cloud && Object.keys(cloud).length ? cloud : local || {};
+      S = Object.assign(fresh(), base, { tab: S.tab || 'radar' });
+      rollover();
+      await Promise.all([loadQuestions(), refreshRank(true), loadNews()]);
+      const btn = document.getElementById('meBtn');
+      btn.hidden = false; btn.textContent = (PROF.full_name || 'C').trim()[0].toUpperCase();
+      history.replaceState(null, '', location.pathname); // limpia tokens de la URL
+      ov.classList.add('out');
+      render(S.tab);
+      save();
+      if (!cloud || !Object.keys(cloud).length) toast(`${ic('target', 16)} ¡Bienvenido, ${esc(short(PROF.full_name))}!`);
+    } catch (ex) {
+      ME = null; view('login', tr(ex));
+    } finally { entering = false; }
+  }
+
+  /* ---------- perfil ---------- */
+  document.getElementById('meBtn').onclick = () => {
+    if (!PROF) return;
+    const staff = PROF.role === 'admin' || PROF.role === 'docente';
+    openSheet(head('users', 'Mi perfil', esc(PROF.email || ME.email)), `
+      <div class="card glow row" style="gap:14px"><div class="av" style="width:54px;height:54px;font-size:22px;background:${color(ME.id)};margin:0">${esc((PROF.full_name || 'C')[0].toUpperCase())}</div>
+        <div style="flex:1"><h4>${esc(PROF.full_name)}</h4><span class="chip" style="margin-top:6px">${esc(PROF.role)}</span></div></div>
+      <form class="pf" id="pf"><label>Nombre y apellido</label><input name="full_name" value="${esc(PROF.full_name)}" maxlength="60" required>
+        <label>Ciudad</label><input name="city" value="${esc(PROF.city || '')}" maxlength="40" placeholder="Ej. Lima">
+        <button class="btn" type="submit">Guardar cambios</button></form>
+      ${staff ? `<a class="btn ghost" style="margin-top:12px;text-decoration:none" href="admin.html">${ic('chart', 16)} Panel de administración</a>` : ''}
+      <button class="btn dark" style="margin-top:12px" id="logout">Cerrar sesión</button>`);
+    document.getElementById('pf').onsubmit = async (e) => {
+      e.preventDefault();
+      const d = Object.fromEntries(new FormData(e.target));
+      const { error } = await sb.from('profiles').update({ full_name: d.full_name.trim(), city: d.city.trim() }).eq('id', ME.id);
+      if (error) return toast('No se pudo guardar');
+      Object.assign(PROF, d); document.getElementById('meBtn').textContent = d.full_name.trim()[0].toUpperCase();
+      toast(`${ic('check', 16)} Perfil actualizado`); refreshRank(true);
+    };
+    document.getElementById('logout').onclick = async () => { await push(); await sb.auth.signOut(); location.reload(); };
+  };
+
+  /* ---------- arranque ---------- */
+  view('loading');
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'PASSWORD_RECOVERY') inRecovery = true;
+    if (inRecovery) { if (session) { ME = null; view('newpass'); } return; }
+    if (session?.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => enter(session.user), 0);
+    if (ev === 'INITIAL_SESSION' && !session) view('login');
+    if (ev === 'SIGNED_OUT') { ME = null; view('login'); }
+  });
+})();

@@ -1,0 +1,15 @@
+{
+  "name": "Reto AIRMAN · Postulantes EOFAP",
+  "short_name": "Reto AIRMAN",
+  "description": "Preparación académica, física y competencia para postulantes a la EOFAP.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a1423",
+  "theme_color": "#0a1423",
+  "lang": "es",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

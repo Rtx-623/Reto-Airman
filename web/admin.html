@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Panel · Reto AIRMAN</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="importer.js"></script>
+<script src="ranks.js"></script>
+<style>
+:root{--bg:#0a1423;--card:rgba(25,47,86,.7);--card2:#152848;--line:rgba(94,191,251,.13);--line2:rgba(94,191,251,.28);--g:#42b4fa;--gdim:rgba(66,180,250,.12);
+  --text:#eef4ff;--mut:#a8bbd9;--mut2:#7189b0;--red:#ff5d6c;--amber:#ffc24b;--blue:#7cc4ff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);min-height:100vh;
+  background:radial-gradient(1000px 600px at 70% -10%,#163a6e,#081a3a 60%)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+a{color:var(--g)}
+.wrap{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px;background:rgba(11,21,38,.6);position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:10px;align-items:center;margin:0 6px 20px}
+.brand i{width:34px;height:52px;background:url(logo-eofap.png) center/contain no-repeat;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45));flex:none}
+.brand b{font-size:13px;letter-spacing:.12em}.brand small{display:block;color:var(--mut);font-size:11px;letter-spacing:0}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:var(--mut);font-size:14px;text-align:left;width:100%;text-decoration:none}
+.nav:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.nav.on{color:var(--g);background:var(--gdim);border:1px solid var(--line2)}
+.nav .badge{margin-left:auto;font-size:11px;background:rgba(255,255,255,.08);padding:1px 7px;border-radius:99px;color:var(--mut)}
+aside .me{margin-top:auto;font-size:12px;color:var(--mut);padding:10px;border-top:1px solid var(--line);word-break:break-all}
+main{padding:26px 32px 70px;max-width:1240px;width:100%}
+h1{font-size:24px;letter-spacing:-.01em;margin-bottom:4px}
+.lead{color:var(--mut);font-size:13.5px;margin-bottom:20px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(10px)}
+.kpi small{color:var(--mut);font-size:12px}.kpi b{display:block;font-size:28px;margin-top:6px;letter-spacing:-.02em}.kpi span{font-size:11.5px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card h3{font-size:14px;font-weight:600;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.sbar{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;font-size:13px;margin-bottom:10px}
+.track{height:8px;border-radius:9px;background:rgba(255,255,255,.07);overflow:hidden}.track i{display:block;height:100%;background:linear-gradient(90deg,#2287c5,#60c0fb)}
+.track.warn i{background:linear-gradient(90deg,#f59e0b,#ffc24b)}.track.bad i{background:linear-gradient(90deg,#e11d48,#ff5d6c)}
+.chart{display:flex;align-items:flex-end;gap:5px;height:140px;padding-top:10px}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.chart .col i{width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#60c0fb,#1f648f);min-height:2px;position:relative}
+.chart .col i:hover::after{content:attr(data-v);position:absolute;top:-22px;left:50%;transform:translateX(-50%);font-size:11px;background:#192f56;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.chart .col small{font-size:10px;color:var(--mut2)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--mut);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td,tr:hover td{background:rgba(255,255,255,.02)}
+.tools{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.in{height:38px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.04);padding:0 12px;outline:none;min-width:0}
+.in:focus{border-color:var(--g)}
+.in.sm{height:30px;padding:0 8px;font-size:12.5px;border-radius:8px}
+select.in option{background:#152848}
+textarea.in{height:auto;padding:10px 12px;resize:vertical;line-height:1.5}
+.btn{height:38px;padding:0 15px;border-radius:11px;background:linear-gradient(180deg,#60c0fb,#2e9ce0);color:#0b1c39;font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.dark{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line);font-weight:600}
+.btn.red{background:rgba(255,93,108,.12);color:var(--red);border:1px solid rgba(255,93,108,.35)}
+.btn.sm{height:30px;padding:0 10px;font-size:12px;border-radius:9px}
+.btn:disabled{opacity:.45;pointer-events:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--gdim);color:var(--g);white-space:nowrap}
+.chip.off{background:rgba(255,255,255,.06);color:var(--mut)}
+.chip.warn{background:rgba(255,194,75,.12);color:var(--amber)}
+.chip.bad{background:rgba(255,93,108,.12);color:var(--red)}
+.chip.blue{background:rgba(124,196,255,.12);color:var(--blue)}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fchip{font-size:12.5px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut);background:rgba(255,255,255,.03)}
+.fchip b{color:var(--text);margin-left:4px}
+.fchip.on{background:var(--g);color:#0b1c39;border-color:var(--g)}.fchip.on b{color:#0b1c39}
+.mut{color:var(--mut)}.grow{flex:1}.right{text-align:right}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.bulk{display:none;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--gdim);border:1px solid var(--line2);margin-bottom:12px;font-size:13px;flex-wrap:wrap}
+.bulk.on{display:flex}
+.pager{display:flex;justify-content:space-between;align-items:center;padding:12px 6px 4px;font-size:12.5px;color:var(--mut)}
+input[type=checkbox]{accent-color:var(--g);width:16px;height:16px;cursor:pointer}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.on{display:flex}
+.modal>.card{width:min(680px,100%);max-height:92vh;overflow:auto;background:var(--card2)}
+.modal.wide>.card{width:min(980px,100%)}
+.form{display:grid;gap:12px}.form label{display:grid;gap:6px;font-size:12px;color:var(--mut)}
+.optrow{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:center}
+.optrow input[type=radio]{accent-color:var(--g);width:18px;height:18px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#192f56;border:1px solid var(--line2);padding:12px 18px;border-radius:12px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:60;max-width:90vw}
+.toast.on{opacity:1}
+.center{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login{width:min(380px,100%)}
+.err{color:var(--red);font-size:12.5px;min-height:16px}
+.drop{border:2px dashed var(--line2);border-radius:18px;padding:26px;text-align:center;color:var(--mut);transition:.2s;cursor:pointer;background:rgba(255,255,255,.02)}
+.drop:hover,.drop.over{border-color:var(--g);background:var(--gdim);color:var(--text)}
+.drop b{display:block;color:var(--text);font-size:15px;margin:8px 0 4px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.step{padding:14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.02);font-size:12.5px;color:var(--mut)}
+.step b{display:block;color:var(--text);font-size:13.5px;margin-bottom:4px}
+.qcell{max-width:420px}
+.qcell .opts{font-size:11.5px;color:var(--mut);margin-top:4px;display:none}
+.qcell.open .opts{display:block}
+.qcell .q{cursor:pointer}
+.okc{color:var(--g);font-weight:700}
+.ann{padding:14px;border-radius:14px;border:1px solid var(--line);margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+.ann.off{opacity:.55}
+.spinner{width:28px;height:28px;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--g);animation:sp 1s linear infinite;margin:30px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.hide{display:none!important}
+@media (max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}.grid2,.grid3,.steps{grid-template-columns:1fr}}
+@media (max-width:760px){.wrap{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap}aside .me,.brand{display:none}.nav{width:auto}.kpis{grid-template-columns:1fr 1fr}main{padding:16px}.hide-sm{display:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="modal" id="modal"><div class="card" id="mbody"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =================== BASE =================== */
+const C = window.RADAR_CONFIG || {};
+const app = document.getElementById('app');
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUBJ = {mat:'Matemática',fis:'Física',qui:'Química',len:'Lengua',bio:'Biología'};
+const KIND = {quiz:'Cuestionario',daily:'Misión diaria',sim:'Simulacro',combat:'Combate',bank:'Banco'};
+const FIT = {run:'Carrera 2400 m',barras:'Barras',abd:'Abdominales',flex:'Flexiones',nat:'Natación 50 m'};
+const DIF = {1:'Fácil',2:'Media',3:'Difícil'};
+const L = 'ABCDE';
+const fmtDate = d => d ? new Date(d).toLocaleString('es-PE',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—';
+const fmtDay = d => new Date(d).toLocaleDateString('es-PE',{day:'2-digit',month:'short'});
+const acc = (c, t) => t ? Math.round(c / t * 100) : 0;
+const num = n => (n || 0).toLocaleString('es-PE');
+let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3000); };
+const modal = (html, wide) => { const m = $('#modal'); m.classList.toggle('wide', !!wide); $('#mbody').innerHTML = html; m.classList.add('on'); return $('#mbody'); };
+const closeModal = () => $('#modal').classList.remove('on');
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+const loadScript = src => new Promise((ok, ko) => { if ($(`script[src="${src}"]`)) return ok(); const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: 'text/csv;charset=utf-8' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const csv = rows => rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+
+let sb, ME = null, PROF = null, VIEW = 'resumen', DATA = {};
+if (!C.url || /TU_PROYECTO/.test(C.url) || !window.supabase) {
+  app.innerHTML = `<div class="center"><div class="card login"><h1>Panel no configurado</h1><p class="lead" style="margin-top:8px">Completa <b>config.js</b> con la URL y la clave anon de tu proyecto Supabase y vuelve a subir la carpeta a Netlify.</p><a href="index.html">← Volver a la app</a></div></div>`;
+} else boot();
+
+/* =================== SESIÓN =================== */
+function boot() {
+  sb = window.supabase.createClient(C.url, C.anonKey);
+  let started = false;
+  sb.auth.onAuthStateChange((ev, session) => {
+    if (ev === 'SIGNED_OUT') { started = false; return loginView(); }
+    if ((ev === 'INITIAL_SESSION' || ev === 'SIGNED_IN') && !started) { started = !!session; setTimeout(() => start(session), 0); }
+  });
+}
+function loginView(msg = '') {
+  app.innerHTML = `<div class="center"><form class="card login form" id="lf">
+    <div class="brand" style="margin:0 0 8px"><i></i><div><b>RETO AIRMAN</b><small>Panel de administración</small></div></div>
+    <label>Correo<input class="in" name="email" type="email" required autocomplete="email"></label>
+    <label>Contraseña<input class="in" name="pass" type="password" required autocomplete="current-password"></label>
+    <div class="err">${esc(msg)}</div><button class="btn">Ingresar</button>
+    <a href="index.html" style="font-size:12.5px;text-align:center">← Volver a la app</a></form></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.pass });
+    if (error) loginView(error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message);
+  };
+}
+async function start(session) {
+  if (!session) return loginView();
+  ME = session.user;
+  app.innerHTML = '<div class="center"><div class="spinner"></div></div>';
+  const { data } = await sb.from('profiles').select('*').eq('id', ME.id).maybeSingle();
+  PROF = data;
+  if (!PROF || !['admin', 'docente'].includes(PROF.role)) {
+    app.innerHTML = `<div class="center"><div class="card login"><h1>Sin permisos</h1><p class="lead" style="margin-top:8px">Tu cuenta (${esc(ME.email)}) es de postulante. Pide a un administrador que te dé el rol <b>admin</b> o <b>docente</b>.</p>
+      <div class="tools"><a class="btn dark" href="index.html">Ir a la app</a><button class="btn dark" id="lo">Cerrar sesión</button></div></div></div>`;
+    $('#lo').onclick = () => sb.auth.signOut();
+    return;
+  }
+  shell(); await load(); show(location.hash.slice(1) || 'resumen');
+}
+const isAdmin = () => PROF?.role === 'admin';
+
+/* =================== DATOS =================== */
+async function fetchAll(table, select, build = q => q) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build(sb.from(table).select(select)).range(from, from + 999);
+    if (error) { toast('Error al cargar ' + table + ': ' + error.message); break; }
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+async function load() {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const [users, prog, attempts, questions, ann] = await Promise.all([
+    fetchAll('profiles', 'id,email,full_name,city,role,created_at', q => q.order('created_at', { ascending: false })),
+    fetchAll('progress', 'user_id,points,answered,correct,updated_at'),
+    fetchAll('attempts', 'user_id,kind,subject,correct,total,created_at', q => q.gte('created_at', since).order('created_at', { ascending: false })),
+    fetchAll('questions', '*', q => q.order('id', { ascending: false })),
+    sb.from('announcements').select('*').order('created_at', { ascending: false }).then(r => r.data || [])
+  ]);
+  const P = Object.fromEntries(prog.map(r => [r.user_id, r]));
+  DATA = { users: users.map(u => ({ ...u, ...(P[u.id] || {}) })), attempts, questions, ann };
+  DATA.byId = Object.fromEntries(DATA.users.map(u => [u.id, u]));
+  updateBadges();
+}
+function updateBadges() {
+  const b = (k, v) => { const e = $(`[data-t="${k}"] .badge`); if (e) e.textContent = v; };
+  b('postulantes', DATA.users.filter(u => u.role === 'postulante').length);
+  b('preguntas', DATA.questions.length);
+  b('avisos', DATA.ann.filter(a => a.active).length);
+}
+
+/* =================== LAYOUT =================== */
+function shell() {
+  app.innerHTML = `<div class="wrap"><aside>
+    <div class="brand"><i></i><div><b>AIRMAN</b><small>Panel ${isAdmin() ? 'administrador' : 'docente'}</small></div></div>
+    <button class="nav" data-t="resumen">📊 Resumen</button>
+    <button class="nav" data-t="postulantes">👥 Postulantes <span class="badge"></span></button>
+    <button class="nav" data-t="preguntas">❓ Banco de preguntas <span class="badge"></span></button>
+    <button class="nav" data-t="carga">⚡ Carga inteligente</button>
+    <button class="nav" data-t="avisos">📣 Avisos <span class="badge"></span></button>
+    <a class="nav" href="index.html">📱 Abrir la app</a>
+    <div class="me">${esc(PROF.full_name)}<br><span class="mut">${esc(ME.email)}</span><br>
+      <button class="btn dark sm" style="margin-top:8px" id="rl">↻ Actualizar datos</button>
+      <button class="btn dark sm" style="margin-top:6px" id="lo">Cerrar sesión</button></div>
+  </aside><main id="main"></main></div>`;
+  $$('.nav[data-t]').forEach(b => b.onclick = () => show(b.dataset.t));
+  $('#lo').onclick = () => sb.auth.signOut();
+  $('#rl').onclick = async () => { await load(); show(VIEW); toast('Datos actualizados'); };
+}
+function show(v) {
+  if (!VIEWS[v]) v = 'resumen';
+  VIEW = v; history.replaceState(null, '', '#' + v);
+  $$('.nav[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === v));
+  VIEWS[v]();
+  scrollTo(0, 0);
+}
+
+/* =================== RESUMEN =================== */
+function resumen() {
+  const post = DATA.users.filter(u => u.role === 'postulante');
+  const now = Date.now(), wk = now - 7 * 864e5;
+  const active = post.filter(u => u.updated_at && new Date(u.updated_at) > wk && u.answered > 0).length;
+  const newWk = post.filter(u => new Date(u.created_at) > wk).length;
+  const at7 = DATA.attempts.filter(a => new Date(a.created_at) > wk);
+  const sumC = DATA.attempts.reduce((s, a) => s + a.correct, 0), sumT = DATA.attempts.reduce((s, a) => s + a.total, 0);
+  const days = [...Array(14)].map((_, i) => { const d = new Date(now - (13 - i) * 864e5); d.setHours(0, 0, 0, 0); return d; });
+  const per = days.map(d => DATA.attempts.filter(a => { const t = new Date(a.created_at); return t >= d && t < new Date(+d + 864e5); }).length);
+  const max = Math.max(1, ...per);
+  const bySub = Object.keys(SUBJ).map(k => { const r = DATA.attempts.filter(a => a.subject === k); return [k, acc(r.reduce((s, a) => s + a.correct, 0), r.reduce((s, a) => s + a.total, 0)), r.length]; });
+  const top = [...post].sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 6);
+  const qBy = Object.keys(SUBJ).map(k => [k, DATA.questions.filter(q => q.subject === k && q.active).length]);
+  const inactive = post.filter(u => !u.updated_at || new Date(u.updated_at) < wk).length;
+  $('#main').innerHTML = `
+    <h1>Hola, ${esc(PROF.full_name.split(' ')[0])} 👋</h1><p class="lead">Así va Reto AIRMAN · datos de los últimos 30 días</p>
+    <div class="kpis">
+      <div class="card kpi"><small>Postulantes</small><b>${num(post.length)}</b><span>+${newWk} esta semana</span></div>
+      <div class="card kpi"><small>Activos (7 días)</small><b>${num(active)}</b><span>${post.length ? acc(active, post.length) : 0}% del total</span></div>
+      <div class="card kpi"><small>Ejercicios (7 días)</small><b>${num(at7.length)}</b><span>${num(DATA.attempts.length)} en 30 días</span></div>
+      <div class="card kpi"><small>Acierto promedio</small><b style="color:var(--g)">${acc(sumC, sumT)}%</b><span>${num(sumT)} preguntas respondidas</span></div>
+      <div class="card kpi"><small>Banco activo</small><b>${num(DATA.questions.filter(q => q.active).length)}</b><span>${num(DATA.questions.length)} en total</span></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Actividad diaria <span class="mut" style="font-weight:400;font-size:12px">ejercicios terminados · 14 días</span></h3>
+        <div class="chart">${per.map((v, i) => `<div class="col"><i data-v="${v} · ${fmtDay(days[i])}" style="height:${Math.round(v / max * 100)}%"></i><small>${days[i].getDate()}</small></div>`).join('')}</div></div>
+      <div class="card"><h3>Acierto por materia</h3>${bySub.map(([k, p, n]) => `<div class="sbar"><span>${SUBJ[k]}</span><div class="track ${n && p < 50 ? 'bad' : n && p < 70 ? 'warn' : ''}"><i style="width:${n ? p : 0}%"></i></div><b class="right">${n ? p + '%' : '—'}</b></div>`).join('')}
+        <p class="mut" style="font-size:12px;margin-top:8px">🔴 menos de 50 % · 🟡 menos de 70 %: materias que necesitan refuerzo.</p></div>
+    </div>
+    <div class="grid3">
+      <div class="card"><h3>Top postulantes</h3>${top.length ? `<table>${top.map((u, i) => `<tr class="click" data-u="${u.id}"><td style="width:24px">${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(u.full_name)}<div style="font-size:11px;color:${rankOf(u.points||0).color}">${rankOf(u.points||0).name}</div></td><td class="right"><b>${num(u.points)}</b></td></tr>`).join('')}</table>` : '<div class="empty">Aún no hay postulantes.</div>'}</div>
+      <div class="card"><h3>Preguntas por materia <a href="#carga" data-go="carga" style="font-size:12px;font-weight:400">+ cargar</a></h3>${qBy.map(([k, n]) => `<div class="sbar"><span>${SUBJ[k]}</span><div class="track ${n < 20 ? 'warn' : ''}"><i style="width:${Math.min(100, n / Math.max(1, ...qBy.map(x => x[1])) * 100)}%"></i></div><b class="right">${n}</b></div>`).join('')}
+        <p class="mut" style="font-size:12px;margin-top:8px">Recomendado: al menos 50 preguntas activas por materia.</p></div>
+      <div class="card"><h3>Alertas</h3>
+        <div class="mut" style="font-size:13px;display:grid;gap:10px">
+          <div>😴 <b style="color:var(--text)">${inactive}</b> postulantes sin actividad en 7 días.</div>
+          <div>📉 Materia más difícil: <b style="color:var(--text)">${(bySub.filter(x => x[2]).sort((a, b) => a[1] - b[1])[0] || [null])[0] ? SUBJ[bySub.filter(x => x[2]).sort((a, b) => a[1] - b[1])[0][0]] : '—'}</b></div>
+          <div>❓ <b style="color:var(--text)">${DATA.questions.filter(q => !q.active).length}</b> preguntas ocultas.</div>
+          <div>📣 <b style="color:var(--text)">${DATA.ann.filter(a => a.active).length}</b> avisos activos en la app.</div>
+        </div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Actividad reciente</h3>
+      ${DATA.attempts.length ? `<table><tr><th>Postulante</th><th>Tipo</th><th class="hide-sm">Materia</th><th>Resultado</th><th>Fecha</th></tr>
+      ${DATA.attempts.slice(0, 12).map(a => `<tr class="click" data-u="${a.user_id}"><td>${esc(DATA.byId[a.user_id]?.full_name || '—')}</td><td>${KIND[a.kind] || a.kind}</td><td class="hide-sm">${SUBJ[a.subject] || 'Mixto'}</td><td>${a.correct}/${a.total} <span class="mut">(${acc(a.correct, a.total)}%)</span></td><td class="mut">${fmtDate(a.created_at)}</td></tr>`).join('')}</table>` : '<div class="empty">Todavía no hay actividad. Comparte el enlace de la app con tus postulantes.</div>'}</div>`;
+  $$('[data-u]').forEach(r => r.onclick = () => userDetail(r.dataset.u));
+  $$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); show(a.dataset.go); });
+}
+
+/* =================== POSTULANTES =================== */
+let PS = { q: '', role: '', sort: 'recent', act: '' };
+function postulantes() {
+  $('#main').innerHTML = `
+    <h1>Postulantes y cuentas</h1><p class="lead">${isAdmin() ? 'Haz clic en una persona para ver su avance. Puedes cambiar roles: postulante, docente o admin.' : 'Haz clic en una persona para ver su avance (solo lectura).'}</p>
+    <div class="tools"><input class="in grow" id="q" placeholder="Buscar por nombre, correo o ciudad…" value="${esc(PS.q)}">
+      <select class="in" id="rf"><option value="">Todos los roles</option>${['postulante', 'docente', 'admin'].map(r => `<option ${PS.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <select class="in" id="af"><option value="">Toda actividad</option><option value="on" ${PS.act === 'on' ? 'selected' : ''}>Activos (7 días)</option><option value="off" ${PS.act === 'off' ? 'selected' : ''}>Inactivos (+7 días)</option></select>
+      <select class="in" id="sf">${[['recent', 'Más recientes'], ['points', 'Más puntos'], ['acc', 'Mejor acierto'], ['low', 'Menor acierto'], ['name', 'Nombre A-Z']].map(([v, t]) => `<option value="${v}" ${PS.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+      <button class="btn dark" id="csv">⬇ Exportar</button></div>
+    <div class="card" style="padding:6px 8px;overflow-x:auto"><table id="tb"></table></div>`;
+  const draw = () => {
+    const q = PS.q.toLowerCase(), wk = Date.now() - 7 * 864e5;
+    let rows = DATA.users.filter(u => (!PS.role || u.role === PS.role) && (`${u.full_name} ${u.email} ${u.city}`).toLowerCase().includes(q)
+      && (!PS.act || (PS.act === 'on' ? u.updated_at && new Date(u.updated_at) > wk : !u.updated_at || new Date(u.updated_at) <= wk)));
+    const S = { recent: (a, b) => new Date(b.created_at) - new Date(a.created_at), points: (a, b) => (b.points || 0) - (a.points || 0),
+      acc: (a, b) => acc(b.correct, b.answered) - acc(a.correct, a.answered), low: (a, b) => acc(a.correct, a.answered) - acc(b.correct, b.answered), name: (a, b) => a.full_name.localeCompare(b.full_name) };
+    rows.sort(S[PS.sort]);
+    $('#tb').innerHTML = `<tr><th>Nombre</th><th class="hide-sm">Correo</th><th class="hide-sm">Ciudad</th><th>Rol</th><th>Rango</th><th>Resueltas</th><th>Acierto</th><th>Puntos</th><th class="hide-sm">Última actividad</th></tr>` +
+      (rows.length ? rows.map(u => `<tr class="click" data-u="${u.id}"><td><b>${esc(u.full_name)}</b></td><td class="mut hide-sm">${esc(u.email)}</td><td class="hide-sm">${esc(u.city || '—')}</td>
+        <td>${isAdmin() && u.id !== ME.id ? `<select class="in sm" data-role="${u.id}">${['postulante', 'docente', 'admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="chip ${u.role === 'postulante' ? 'off' : ''}">${u.role}</span>`}</td>
+        <td><span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">${insignia(rankIndex(u.points||0),22)}<b style="color:${rankOf(u.points||0).color};font-size:12.5px">${rankOf(u.points||0).name}</b></span></td><td>${num(u.answered)}</td><td><span class="chip ${!u.answered ? 'off' : acc(u.correct, u.answered) < 50 ? 'bad' : acc(u.correct, u.answered) < 70 ? 'warn' : ''}">${acc(u.correct, u.answered)}%</span></td><td><b>${num(u.points)}</b></td><td class="mut hide-sm">${fmtDate(u.updated_at)}</td></tr>`).join('')
+      : `<tr><td colspan="9" class="empty">Sin resultados</td></tr>`);
+    $$('#tb [data-u]').forEach(r => r.onclick = e => { if (!e.target.closest('select')) userDetail(r.dataset.u); });
+    $$('[data-role]').forEach(s => s.onchange = async () => {
+      const u = DATA.byId[s.dataset.role];
+      if (!confirm(`¿Cambiar el rol de ${u.full_name} a "${s.value}"?${s.value !== 'postulante' ? '\n\nTendrá acceso a este panel.' : ''}`)) { s.value = u.role; return; }
+      const { error } = await sb.from('profiles').update({ role: s.value }).eq('id', u.id);
+      if (error) { toast('No se pudo cambiar: ' + error.message); s.value = u.role; return; }
+      u.role = s.value; toast('Rol actualizado'); updateBadges();
+    });
+  };
+  $('#q').oninput = e => { PS.q = e.target.value; draw(); };
+  $('#rf').onchange = e => { PS.role = e.target.value; draw(); };
+  $('#af').onchange = e => { PS.act = e.target.value; draw(); };
+  $('#sf').onchange = e => { PS.sort = e.target.value; draw(); };
+  $('#csv').onclick = () => download('postulantes.csv', csv([['nombre', 'correo', 'ciudad', 'rol', 'resueltas', 'acierto', 'puntos', 'registro', 'ultima_actividad']]
+    .concat(DATA.users.map(u => [u.full_name, u.email, u.city, u.role, u.answered || 0, acc(u.correct, u.answered) + '%', u.points || 0, u.created_at, u.updated_at || '']))));
+  draw();
+}
+async function userDetail(id) {
+  const u = DATA.byId[id]; if (!u) return;
+  const b = modal(`<div class="spinner"></div>`, true);
+  const [at, fit] = await Promise.all([
+    sb.from('attempts').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(300),
+    sb.from('fitness_results').select('*').eq('user_id', id).order('created_at', { ascending: false }).limit(200)
+  ]);
+  const A = at.data || [], F = fit.data || [];
+  const subj = Object.keys(SUBJ).map(k => { const r = A.filter(a => a.subject === k); return [k, acc(r.reduce((s, a) => s + a.correct, 0), r.reduce((s, a) => s + a.total, 0)), r.length]; });
+  const best = Object.keys(FIT).map(k => { const r = F.filter(f => f.test === k).sort((a, b) => b.score - a.score)[0]; return [k, r]; });
+  const sims = A.filter(a => a.kind === 'sim');
+  b.innerHTML = `<div class="tools" style="justify-content:space-between;margin-bottom:6px"><div style="display:flex;gap:14px;align-items:center">${insignia(rankIndex(u.points || 0), 56)}<div><h1 style="font-size:21px">${esc(u.full_name)}</h1>
+      <div style="color:${rankOf(u.points || 0).color};font-weight:700;font-size:13px;letter-spacing:.06em">${rankOf(u.points || 0).name.toUpperCase()}</div>
+      <p class="mut" style="font-size:13px">${esc(u.email)} · ${esc(u.city || 'sin ciudad')} · registrado ${fmtDay(u.created_at)}</p></div></div><button class="btn dark sm" id="cx">✕ Cerrar</button></div>
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr)">
+      <div class="card kpi"><small>Puntos</small><b>${num(u.points)}</b></div>
+      <div class="card kpi"><small>Resueltas</small><b>${num(u.answered)}</b></div>
+      <div class="card kpi"><small>Acierto</small><b style="color:var(--g)">${acc(u.correct, u.answered)}%</b></div>
+      <div class="card kpi"><small>Simulacros</small><b>${sims.length}</b><span>${sims.length ? 'mejor ' + Math.max(...sims.map(s => acc(s.correct, s.total))) + '%' : ''}</span></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h3>Académico por materia</h3>${subj.map(([k, p, n]) => `<div class="sbar"><span>${SUBJ[k]}</span><div class="track ${n && p < 50 ? 'bad' : n && p < 70 ? 'warn' : ''}"><i style="width:${n ? p : 0}%"></i></div><b class="right">${n ? p + '%' : '—'}</b></div>`).join('')}</div>
+      <div class="card"><h3>Pruebas físicas (mejor marca)</h3><table>${best.map(([k, r]) => `<tr><td>${FIT[k]}</td><td>${r ? esc(r.value) : '<span class="mut">—</span>'}</td><td class="right">${r ? `<span class="chip ${r.score < 50 ? 'bad' : r.score < 70 ? 'warn' : ''}">${r.score} pts</span>` : ''}</td></tr>`).join('')}</table></div>
+    </div>
+    <div class="card"><h3>Historial reciente</h3>${A.length ? `<table><tr><th>Tipo</th><th>Materia</th><th>Resultado</th><th>Fecha</th></tr>${A.slice(0, 15).map(a => `<tr><td>${KIND[a.kind] || a.kind}</td><td>${SUBJ[a.subject] || 'Mixto'}</td><td>${a.correct}/${a.total} <span class="mut">(${acc(a.correct, a.total)}%)</span></td><td class="mut">${fmtDate(a.created_at)}</td></tr>`).join('')}</table>` : '<div class="empty">Sin actividad todavía.</div>'}</div>`;
+  $('#cx').onclick = closeModal;
+}
+
+/* =================== BANCO DE PREGUNTAS =================== */
+let QS = { subj: '', q: '', dif: '', st: '', page: 0, sel: new Set() };
+const PAGE = 50;
+function preguntas() {
+  const counts = Object.fromEntries(Object.keys(SUBJ).map(k => [k, DATA.questions.filter(q => q.subject === k).length]));
+  $('#main').innerHTML = `
+    <h1>Banco de preguntas</h1><p class="lead">Las preguntas <b>activas</b> salen en la app (cuestionarios, banco, simulacros y combates). Haz clic en una pregunta para ver sus alternativas.</p>
+    <div class="fchips" id="fc"><button class="fchip ${!QS.subj ? 'on' : ''}" data-s="">Todas<b>${DATA.questions.length}</b></button>${Object.entries(SUBJ).map(([k, v]) => `<button class="fchip ${QS.subj === k ? 'on' : ''}" data-s="${k}">${v}<b>${counts[k]}</b></button>`).join('')}</div>
+    <div class="tools"><input class="in grow" id="q" placeholder="Buscar en pregunta, tema o alternativas…" value="${esc(QS.q)}">
+      <select class="in" id="df"><option value="">Toda dificultad</option>${Object.entries(DIF).map(([k, v]) => `<option value="${k}" ${QS.dif === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <select class="in" id="stf"><option value="">Activas y ocultas</option><option value="1" ${QS.st === '1' ? 'selected' : ''}>Solo activas</option><option value="0" ${QS.st === '0' ? 'selected' : ''}>Solo ocultas</option></select>
+      <button class="btn" id="nq">＋ Nueva</button><button class="btn dark" id="ld">⚡ Carga masiva</button><button class="btn dark" id="ex">⬇ Exportar</button></div>
+    <div class="bulk" id="bulk"><b id="bn"></b> seleccionadas ·
+      <button class="btn dark sm" data-b="on">Activar</button><button class="btn dark sm" data-b="off">Ocultar</button>
+      <select class="in sm" id="bs"><option value="">Mover a materia…</option>${Object.entries(SUBJ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <select class="in sm" id="bd"><option value="">Cambiar dificultad…</option>${Object.entries(DIF).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <button class="btn red sm" data-b="del">Borrar</button><button class="btn dark sm" data-b="clr">Quitar selección</button></div>
+    <div class="card" style="padding:6px 8px;overflow-x:auto"><table id="tb"></table><div class="pager" id="pg"></div></div>`;
+  const filtered = () => {
+    const q = Importer.norm(QS.q);
+    return DATA.questions.filter(x => (!QS.subj || x.subject === QS.subj) && (!QS.dif || String(x.difficulty || 2) === QS.dif) && (!QS.st || String(+x.active) === QS.st)
+      && (!q || Importer.norm(x.question + ' ' + x.topic + ' ' + x.options.join(' ')).includes(q)));
+  };
+  const draw = () => {
+    const rows = filtered(), pages = Math.max(1, Math.ceil(rows.length / PAGE));
+    QS.page = Math.min(QS.page, pages - 1);
+    const view = rows.slice(QS.page * PAGE, QS.page * PAGE + PAGE);
+    const allSel = view.length && view.every(x => QS.sel.has(x.id));
+    $('#tb').innerHTML = `<tr><th style="width:28px"><input type="checkbox" id="sa" ${allSel ? 'checked' : ''} aria-label="Seleccionar página"></th><th>Materia</th><th class="hide-sm">Tema</th><th>Pregunta</th><th>Resp.</th><th class="hide-sm">Dif.</th><th>Estado</th><th></th></tr>` +
+      (view.length ? view.map(x => `<tr><td><input type="checkbox" data-sel="${x.id}" ${QS.sel.has(x.id) ? 'checked' : ''}></td><td>${SUBJ[x.subject]}</td><td class="hide-sm mut">${esc(x.topic || '—')}</td>
+        <td class="qcell"><div class="q">${esc(x.question.length > 110 ? x.question.slice(0, 110) + '…' : x.question)}</div><div class="opts">${x.options.map((o, i) => `<div class="${i === x.answer ? 'okc' : ''}">${L[i]}) ${esc(o)}</div>`).join('')}${x.explanation ? `<div style="margin-top:4px">💡 ${esc(x.explanation)}</div>` : ''}</div></td>
+        <td><b class="okc">${L[x.answer]}</b></td><td class="hide-sm"><span class="chip ${x.difficulty === 3 ? 'bad' : x.difficulty === 1 ? 'blue' : 'warn'}">${DIF[x.difficulty || 2]}</span></td>
+        <td><button class="chip ${x.active ? '' : 'off'}" data-tg="${x.id}" title="Clic para cambiar">${x.active ? 'Activa' : 'Oculta'}</button></td>
+        <td style="white-space:nowrap"><button class="btn dark sm" data-ed="${x.id}">Editar</button></td></tr>`).join('')
+      : `<tr><td colspan="8" class="empty">No hay preguntas con ese filtro. <a href="#" data-go="carga">Cargar preguntas</a></td></tr>`);
+    $('#pg').innerHTML = `<span>${rows.length} preguntas · página ${QS.page + 1} de ${pages}</span><span><button class="btn dark sm" id="pv" ${QS.page ? '' : 'disabled'}>← Anterior</button> <button class="btn dark sm" id="nx" ${QS.page < pages - 1 ? '' : 'disabled'}>Siguiente →</button></span>`;
+    $('#pv').onclick = () => { QS.page--; draw(); }; $('#nx').onclick = () => { QS.page++; draw(); };
+    $('#sa').onchange = e => { view.forEach(x => e.target.checked ? QS.sel.add(x.id) : QS.sel.delete(x.id)); draw(); };
+    $$('[data-sel]').forEach(c => c.onchange = () => { const id = +c.dataset.sel; c.checked ? QS.sel.add(id) : QS.sel.delete(id); bulkBar(); $('#sa').checked = view.every(x => QS.sel.has(x.id)); });
+    $$('.qcell .q').forEach(e => e.onclick = () => e.parentElement.classList.toggle('open'));
+    $$('[data-ed]').forEach(b => b.onclick = () => editQ(DATA.questions.find(x => x.id == b.dataset.ed)));
+    $$('[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); show('carga'); });
+    $$('[data-tg]').forEach(b => b.onclick = async () => {
+      const x = DATA.questions.find(y => y.id == b.dataset.tg);
+      const { error } = await sb.from('questions').update({ active: !x.active }).eq('id', x.id);
+      if (error) return toast(error.message); x.active = !x.active; draw(); updateBadges();
+    });
+    bulkBar();
+  };
+  const bulkBar = () => { $('#bulk').classList.toggle('on', QS.sel.size > 0); $('#bn').textContent = QS.sel.size; };
+  const bulk = async (patch, label) => {
+    const ids = [...QS.sel];
+    for (let i = 0; i < ids.length; i += 200) {
+      const { error } = await sb.from('questions').update(patch).in('id', ids.slice(i, i + 200));
+      if (error) return toast('Error: ' + error.message);
+    }
+    DATA.questions.forEach(x => { if (QS.sel.has(x.id)) Object.assign(x, patch); });
+    toast(`✓ ${ids.length} preguntas: ${label}`); preguntas();
+  };
+  $$('#bulk [data-b]').forEach(b => b.onclick = async () => {
+    const a = b.dataset.b;
+    if (a === 'clr') { QS.sel.clear(); return draw(); }
+    if (a === 'on') return bulk({ active: true }, 'activadas');
+    if (a === 'off') return bulk({ active: false }, 'ocultas');
+    if (a === 'del') {
+      if (!confirm(`¿Borrar ${QS.sel.size} preguntas definitivamente?\n\nEsto no se puede deshacer. Si solo quieres quitarlas de la app, usa "Ocultar".`)) return;
+      const ids = [...QS.sel];
+      for (let i = 0; i < ids.length; i += 200) { const { error } = await sb.from('questions').delete().in('id', ids.slice(i, i + 200)); if (error) return toast('Error: ' + error.message); }
+      DATA.questions = DATA.questions.filter(x => !QS.sel.has(x.id)); QS.sel.clear(); updateBadges(); toast(`✓ ${ids.length} preguntas borradas`); preguntas();
+    }
+  });
+  $('#bs').onchange = e => e.target.value && bulk({ subject: e.target.value }, 'movidas a ' + SUBJ[e.target.value]);
+  $('#bd').onchange = e => e.target.value && bulk({ difficulty: +e.target.value }, 'dificultad ' + DIF[e.target.value]);
+  $$('#fc [data-s]').forEach(b => b.onclick = () => { QS.subj = b.dataset.s; QS.page = 0; preguntas(); });
+  $('#q').oninput = e => { QS.q = e.target.value; QS.page = 0; draw(); };
+  $('#df').onchange = e => { QS.dif = e.target.value; QS.page = 0; draw(); };
+  $('#stf').onchange = e => { QS.st = e.target.value; QS.page = 0; draw(); };
+  $('#nq').onclick = () => editQ(null);
+  $('#ld').onclick = () => show('carga');
+  $('#ex').onclick = () => download('banco_preguntas.csv', csv([['materia', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'e', 'correcta', 'explicacion', 'dificultad', 'activa']]
+    .concat(filtered().map(x => [SUBJ[x.subject], x.topic, x.question, ...[0, 1, 2, 3, 4].map(i => x.options[i] || ''), L[x.answer], x.explanation, DIF[x.difficulty || 2], x.active ? 'si' : 'no']))));
+  draw();
+}
+function editQ(x) {
+  const o = x ? [...x.options] : ['', '', '', ''];
+  while (o.length < 5) o.push('');
+  const b = modal(`<form class="form" id="qf"><h1 style="font-size:20px">${x ? 'Editar' : 'Nueva'} pregunta</h1>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px"><label>Materia<select class="in" name="subject">${Object.entries(SUBJ).map(([k, v]) => `<option value="${k}" ${x?.subject === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Tema<input class="in" name="topic" value="${esc(x?.topic || '')}" placeholder="Ej. Álgebra" list="topics"></label>
+    <label>Dificultad<select class="in" name="difficulty">${Object.entries(DIF).map(([k, v]) => `<option value="${k}" ${(x?.difficulty || 2) == k ? 'selected' : ''}>${v}</option>`).join('')}</select></label></div>
+    <datalist id="topics">${[...new Set(Object.values(Importer.KW).flatMap(t => Object.keys(t)).concat(DATA.questions.map(q => q.topic).filter(Boolean)))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+    <label>Pregunta<textarea class="in" name="question" rows="3" required>${esc(x?.question || '')}</textarea></label>
+    <label>Alternativas · marca la correcta (la E es opcional)</label>
+    ${[0, 1, 2, 3, 4].map(i => `<div class="optrow"><input type="radio" name="answer" value="${i}" ${(x ? x.answer : 0) === i ? 'checked' : ''} aria-label="Correcta ${L[i]}"><input class="in" name="o${i}" value="${esc(o[i])}" placeholder="Alternativa ${L[i]}${i === 4 ? ' (opcional)' : ''}" ${i < 4 ? 'required' : ''}></div>`).join('')}
+    <label>Explicación (se muestra al responder)<textarea class="in" name="explanation" rows="2">${esc(x?.explanation || '')}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input type="checkbox" name="active" ${!x || x.active ? 'checked' : ''}> Activa (visible en la app)</label>
+    <div class="err" id="qe"></div>
+    <div class="tools" style="justify-content:space-between;margin:0">${x ? '<button type="button" class="btn red" id="dl">Borrar</button>' : '<span></span>'}<span style="display:flex;gap:10px"><button type="button" class="btn dark" id="cx">Cancelar</button><button class="btn">Guardar</button></span></div></form>`);
+  $('#cx').onclick = closeModal;
+  if (x) $('#dl').onclick = async () => {
+    if (!confirm('¿Borrar esta pregunta definitivamente?')) return;
+    const { error } = await sb.from('questions').delete().eq('id', x.id);
+    if (error) return toast(error.message);
+    DATA.questions = DATA.questions.filter(y => y.id !== x.id); closeModal(); updateBadges(); toast('Pregunta borrada'); if (VIEW === 'preguntas') preguntas();
+  };
+  $('#qf').onsubmit = async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    const options = [d.o0, d.o1, d.o2, d.o3, d.o4].map(s => s.trim()); if (!options[4]) options.pop();
+    if (+d.answer >= options.length) return ($('#qe').textContent = 'La respuesta marcada (E) está vacía.');
+    const row = { subject: d.subject, topic: d.topic.trim(), question: d.question.trim(), options, answer: +d.answer, explanation: d.explanation.trim(), difficulty: +d.difficulty, active: !!d.active };
+    const r = x ? await sb.from('questions').update(row).eq('id', x.id).select().single() : await sb.from('questions').insert(row).select().single();
+    if (r.error) return ($('#qe').textContent = 'Error: ' + r.error.message);
+    if (x) Object.assign(x, r.data); else DATA.questions.unshift(r.data);
+    closeModal(); updateBadges(); toast('Pregunta guardada'); if (VIEW === 'preguntas') preguntas();
+  };
+}
+
+/* =================== CARGA INTELIGENTE =================== */
+let IMP = null; // { items, warnings, source }
+function carga() {
+  $('#main').innerHTML = `
+    <h1>⚡ Carga inteligente</h1><p class="lead">Sube o pega tus preguntas en casi cualquier formato. El sistema detecta las alternativas y la respuesta, y las <b>acomoda automáticamente</b> por materia, tema y dificultad. Tú solo revisas y confirmas.</p>
+    <div class="steps">
+      <div class="step"><b>1 · Sube o pega</b>Word (.docx), Excel (.xlsx), PDF, CSV o texto copiado de cualquier lado.</div>
+      <div class="step"><b>2 · Revisa</b>Verás cada pregunta clasificada. Corrige la materia o la respuesta si hace falta.</div>
+      <div class="step"><b>3 · Importa</b>Las duplicadas y las incompletas se marcan para que no entren por error.</div>
+    </div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr">
+      <div class="card"><h3>Subir archivo</h3>
+        <label class="drop" id="drop"><div style="font-size:30px">📄</div><b>Arrastra aquí tu archivo o haz clic</b>.docx · .xlsx · .csv · .pdf · .txt<input type="file" id="file" accept=".docx,.xlsx,.xls,.csv,.txt,.pdf" hidden></label>
+        <p class="mut" style="font-size:12px;margin-top:10px">¿Excel? Usa columnas: <i>materia, tema, pregunta, a, b, c, d, e, correcta, explicacion, dificultad</i>. Materia y tema pueden ir vacíos: se detectan solos. <a href="#" id="tpl">Descargar plantilla</a></p></div>
+      <div class="card"><h3>Pegar texto <a href="#" id="ex1" style="font-size:12px;font-weight:400">ver ejemplo</a></h3>
+        <textarea class="in" id="paste" rows="8" style="width:100%" placeholder="1. ¿Cuánto es 2 + 3?&#10;a) 4&#10;b) 5&#10;c) 6&#10;d) 7&#10;Respuesta: B"></textarea>
+        <button class="btn" style="margin-top:10px;width:100%" id="an">Analizar texto</button></div>
+    </div>
+    <div class="card mut" style="font-size:12.5px;margin-bottom:14px"><b style="color:var(--text)">Formatos que reconoce:</b>
+      preguntas numeradas (<i>1. / 2) / Pregunta 3:</i>) · alternativas <i>a) A. (A)</i> en líneas separadas o en una sola línea · de 4 o 5 alternativas ·
+      respuesta con <i>Respuesta: B / Rpta: B / Clave: B</i>, marcando la correcta con <i>*</i> o <i>✓</i>, o con un bloque de <i>CLAVES 1-B 2-C…</i> al final ·
+      <i>Explicación: …</i> · títulos de sección como <i>FÍSICA</i> o <i>Tema: Cinemática</i> para forzar la materia.</div>
+    <div id="res"></div>`;
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+  $('#file').onchange = e => { const f = e.target.files[0]; if (f) readFile(f); e.target.value = ''; };
+  $('#an').onclick = () => { const t = $('#paste').value; if (!t.trim()) return toast('Pega primero tus preguntas'); analyze(Importer.parseText(t), 'texto pegado'); };
+  $('#tpl').onclick = e => { e.preventDefault(); download('plantilla_preguntas.csv', csv([['materia', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'e', 'correcta', 'explicacion', 'dificultad'],
+    ['', '', 'Si 2x = 10, ¿cuánto vale x?', '2', '5', '10', '20', '', 'B', '2x = 10 → x = 5', ''], ['Física', 'Cinemática', 'Un móvil recorre 100 m en 5 s. Su rapidez es:', '10 m/s', '20 m/s', '50 m/s', '500 m/s', '5 m/s', 'B', 'v = d/t', 'Fácil']])); };
+  $('#ex1').onclick = e => { e.preventDefault(); $('#paste').value = 'FÍSICA\n1. Un auto viaja a 72 km/h. ¿Qué distancia recorre en 10 s?\na) 100 m\nb) 200 m\nc) 720 m\nd) 20 m\nRespuesta: B\nExplicación: 72 km/h = 20 m/s → d = 200 m\n\n2.- ¿Cuál es el sinónimo de "perspicaz"?\nA) Torpe  B) Sagaz  C) Lento  D) Distraído  E) Confuso\n\n3) La mitocondria es la organela encargada de:\na) La síntesis de proteínas\nb) La respiración celular *\nc) La fotosíntesis\nd) La digestión\n\nCLAVES\n2-B'; };
+  if (IMP) renderImport();
+}
+async function readFile(f) {
+  const ext = f.name.split('.').pop().toLowerCase();
+  $('#res').innerHTML = `<div class="card"><div class="spinner"></div><p class="mut" style="text-align:center">Leyendo ${esc(f.name)}…</p></div>`;
+  try {
+    if (ext === 'csv') return analyze(Importer.parseRows(Importer.parseCSV(await f.text())), f.name);
+    if (ext === 'txt') return analyze(Importer.parseText(await f.text()), f.name);
+    if (ext === 'xlsx' || ext === 'xls') {
+      await loadScript('https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js');
+      const wb = XLSX.read(await f.arrayBuffer());
+      const items = [], warnings = [];
+      wb.SheetNames.forEach(n => { const r = Importer.parseRows(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false })); items.push(...r.items); if (r.warnings.length && wb.SheetNames.length === 1) warnings.push(...r.warnings); });
+      return analyze({ items, warnings }, f.name);
+    }
+    if (ext === 'docx') {
+      await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+      const r = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() });
+      return analyze(Importer.parseText(r.value), f.name);
+    }
+    if (ext === 'pdf') {
+      await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+      let text = '';
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const c = await (await pdf.getPage(p)).getTextContent();
+        const lines = {};
+        c.items.forEach(it => { const y = Math.round(it.transform[5] / 3) * 3; (lines[y] ||= []).push(it); });
+        text += Object.keys(lines).sort((a, b) => b - a).map(y => lines[y].sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim()).join('\n') + '\n';
+      }
+      const r = Importer.parseText(text);
+      if (!r.items.length) r.warnings.unshift('No encontré preguntas en el PDF. Si es un PDF escaneado (imagen), copia el texto o pásalo a Word primero.');
+      return analyze(r, f.name);
+    }
+    $('#res').innerHTML = ''; toast('Formato no soportado: .' + ext);
+  } catch (e) { $('#res').innerHTML = `<div class="card"><p class="err">No pude leer el archivo: ${esc(e.message)}</p></div>`; }
+}
+function analyze(r, source) {
+  Importer.markDuplicates(r.items, DATA.questions.map(q => q.question));
+  r.items.forEach(it => { it.sel = !it.issues.length && !it.duplicate; });
+  IMP = { ...r, source };
+  renderImport();
+}
+function renderImport() {
+  const it = IMP.items;
+  const ok = it.filter(x => !x.issues.length && !x.duplicate).length, noAns = it.filter(x => x.issues.includes('Sin respuesta')).length;
+  const dup = it.filter(x => x.duplicate).length, low = it.filter(x => x.confidence === 'baja' || x.confidence === 'revisar').length;
+  const bySub = Object.keys(SUBJ).map(k => [k, it.filter(x => x.subject === k).length]).filter(x => x[1]);
+  if (!it.length) {
+    $('#res').innerHTML = `<div class="card"><h3>No encontré preguntas</h3><p class="mut" style="font-size:13px">${IMP.warnings.map(esc).join('<br>') || 'Revisa que cada pregunta empiece con un número (1. 2. …) y las alternativas con a) b) c) d).'}</p></div>`;
+    return;
+  }
+  $('#res').innerHTML = `
+    <div class="card" style="margin-bottom:14px"><h3>Resultado del análisis · <span class="mut" style="font-weight:400">${esc(IMP.source)}</span><button class="btn dark sm" id="clr">Descartar</button></h3>
+      <div class="fchips" style="margin:0">
+        <span class="fchip">Detectadas<b>${it.length}</b></span><span class="fchip" style="border-color:rgba(66,180,250,.4)">✓ Listas<b>${ok}</b></span>
+        ${noAns ? `<span class="fchip" style="border-color:rgba(255,194,75,.4)">⚠ Sin respuesta<b>${noAns}</b></span>` : ''}
+        ${dup ? `<span class="fchip" style="border-color:rgba(255,93,108,.4)">⧉ Duplicadas<b>${dup}</b></span>` : ''}
+        ${low ? `<span class="fchip">? Revisar materia<b>${low}</b></span>` : ''}
+        ${bySub.map(([k, n]) => `<span class="fchip">${SUBJ[k]}<b>${n}</b></span>`).join('')}
+      </div>
+      ${IMP.warnings.length ? `<p class="mut" style="font-size:12px;margin-top:10px">${IMP.warnings.slice(0, 3).map(esc).join('<br>')}${IMP.warnings.length > 3 ? `<br>… y ${IMP.warnings.length - 3} avisos más` : ''}</p>` : ''}
+    </div>
+    <div class="tools"><span class="mut" style="font-size:13px">Asignar a las marcadas:</span>
+      <select class="in sm" id="as"><option value="">Materia…</option>${Object.entries(SUBJ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <input class="in sm" id="at" placeholder="Tema…" list="topics2" style="width:160px"><datalist id="topics2">${[...new Set(Object.values(Importer.KW).flatMap(t => Object.keys(t)))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+      <select class="in sm" id="ad"><option value="">Dificultad…</option>${Object.entries(DIF).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+      <label class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="act" checked> Publicar como activas</label>
+      <span class="grow"></span><button class="btn" id="go"></button></div>
+    <div class="card" style="padding:6px 8px;overflow-x:auto"><table id="it"></table></div>`;
+  $('#it').innerHTML = `<tr><th style="width:28px"><input type="checkbox" id="sa" aria-label="Seleccionar todas"></th><th>#</th><th>Pregunta</th><th>Materia</th><th>Tema</th><th>Resp.</th><th>Dif.</th><th>Estado</th></tr>` +
+    it.map((x, i) => `<tr><td><input type="checkbox" data-i="${i}" ${x.sel ? 'checked' : ''} ${x.issues.includes('Faltan alternativas') ? 'disabled' : ''}></td><td class="mut">${x.n}</td>
+      <td class="qcell"><div class="q">${esc(x.question.length > 100 ? x.question.slice(0, 100) + '…' : x.question)}</div><div class="opts">${x.options.map((o, k) => `<div class="${k === x.answer ? 'okc' : ''}">${L[k]}) ${esc(o)}</div>`).join('')}${x.explanation ? `<div style="margin-top:4px">💡 ${esc(x.explanation)}</div>` : ''}</div></td>
+      <td><select class="in sm" data-f="subject" data-i="${i}">${Object.entries(SUBJ).map(([k, v]) => `<option value="${k}" ${x.subject === k ? 'selected' : ''}>${v}</option>`).join('')}</select>${x.confidence === 'baja' ? ' <span class="chip off" title="No encontré palabras clave: revisa la materia">?</span>' : x.confidence === 'revisar' ? ' <span class="chip warn" title="Estaba bajo otro título de materia, pero parece de esta: revisa">↺</span>' : ''}</td>
+      <td><input class="in sm" data-f="topic" data-i="${i}" value="${esc(x.topic)}" list="topics2" style="width:140px"></td>
+      <td><select class="in sm" data-f="answer" data-i="${i}"><option value="-1">—</option>${x.options.map((_, k) => `<option value="${k}" ${x.answer === k ? 'selected' : ''}>${L[k]}</option>`).join('')}</select></td>
+      <td><select class="in sm" data-f="difficulty" data-i="${i}">${Object.entries(DIF).map(([k, v]) => `<option value="${k}" ${x.difficulty == k ? 'selected' : ''}>${v}</option>`).join('')}</select></td>
+      <td>${x.duplicate ? '<span class="chip bad">Duplicada</span>' : x.issues.length ? `<span class="chip warn">${esc(x.issues[0])}</span>` : '<span class="chip">Lista</span>'}</td></tr>`).join('');
+  const goBtn = () => { const n = it.filter(x => x.sel).length; $('#go').textContent = `Importar ${n} pregunta${n === 1 ? '' : 's'}`; $('#go').disabled = !n; $('#sa').checked = n && n === it.filter(x => !x.issues.includes('Faltan alternativas')).length; };
+  $$('#it [data-i]:not([data-f])').forEach(c => c.onchange = () => { it[c.dataset.i].sel = c.checked; goBtn(); });
+  $('#sa').onchange = e => { it.forEach((x, i) => { if (!x.issues.includes('Faltan alternativas')) x.sel = e.target.checked; }); renderImport(); };
+  $$('#it [data-f]').forEach(el => el.onchange = () => {
+    const x = it[el.dataset.i], f = el.dataset.f;
+    x[f] = f === 'topic' ? el.value : +el.value || (f === 'subject' ? el.value : +el.value);
+    if (f === 'subject') { x.subject = el.value; x.confidence = 'manual'; }
+    if (f === 'answer') { x.issues = x.issues.filter(s => s !== 'Sin respuesta'); if (x.answer < 0) x.issues.push('Sin respuesta'); else if (!x.duplicate && !x.issues.length) x.sel = true; renderImport(); }
+  });
+  $$('#it .qcell .q').forEach(e => e.onclick = () => e.parentElement.classList.toggle('open'));
+  const assign = (f, v) => { it.forEach(x => { if (x.sel) { x[f] = v; if (f === 'subject') x.confidence = 'manual'; } }); renderImport(); };
+  $('#as').onchange = e => e.target.value && assign('subject', e.target.value);
+  $('#at').onchange = e => assign('topic', e.target.value.trim());
+  $('#ad').onchange = e => e.target.value && assign('difficulty', +e.target.value);
+  $('#clr').onclick = () => { IMP = null; $('#res').innerHTML = ''; };
+  $('#go').onclick = importNow;
+  goBtn();
+}
+async function importNow() {
+  const it = IMP.items.filter(x => x.sel);
+  const bad = it.filter(x => x.answer < 0 || x.options.length < 4 || x.options.some(o => !o));
+  if (bad.length) return toast(`${bad.length} preguntas marcadas no tienen respuesta o les falta una alternativa. Corrígelas o desmárcalas.`);
+  const active = $('#act').checked;
+  const rows = it.map(x => ({ subject: x.subject, topic: x.topic || '', question: x.question, options: x.options, answer: x.answer, explanation: x.explanation || '', difficulty: x.difficulty || 2, active }));
+  $('#go').disabled = true; $('#go').textContent = 'Importando…';
+  let done = 0;
+  for (let i = 0; i < rows.length; i += 200) {
+    const { data, error } = await sb.from('questions').insert(rows.slice(i, i + 200)).select();
+    if (error) { toast(`Error después de ${done} preguntas: ${error.message}`); break; }
+    DATA.questions.unshift(...data); done += data.length;
+  }
+  updateBadges();
+  const left = IMP.items.filter(x => !x.sel);
+  IMP = left.length && done === rows.length ? { ...IMP, items: left } : null;
+  toast(`✓ ${done} preguntas importadas y clasificadas`);
+  if (IMP) renderImport(); else { $('#res').innerHTML = `<div class="card" style="text-align:center"><div style="font-size:34px">✅</div><h3 style="justify-content:center">${done} preguntas agregadas al banco</h3><p class="mut" style="font-size:13px">Ya están disponibles en la app.</p><button class="btn" style="margin-top:12px" id="vb">Ver banco de preguntas</button></div>`; $('#vb').onclick = () => show('preguntas'); }
+}
+
+/* =================== AVISOS =================== */
+function avisos() {
+  $('#main').innerHTML = `
+    <h1>📣 Avisos</h1><p class="lead">Los avisos activos aparecen arriba en la pantalla <b>Radar</b> de la app de cada postulante (se muestran los 3 más recientes).</p>
+    <div class="grid2" style="grid-template-columns:1fr 1.2fr">
+      <form class="card form" id="af"><h3 style="margin:0">Nuevo aviso</h3>
+        <label>Título<input class="in" name="title" required maxlength="80" placeholder="Ej. Simulacro nacional este sábado"></label>
+        <label>Mensaje<textarea class="in" name="body" rows="4" maxlength="400" placeholder="Ej. Inicia a las 9:00 a. m. Prepárate con el banco de Física."></textarea></label>
+        <button class="btn">Publicar aviso</button></form>
+      <div class="card"><h3>Avisos publicados</h3><div id="al"></div></div>
+    </div>`;
+  const draw = () => {
+    $('#al').innerHTML = DATA.ann.length ? DATA.ann.map(a => `<div class="ann ${a.active ? '' : 'off'}"><div class="grow"><b>${esc(a.title)}</b><div class="mut" style="font-size:13px;margin-top:4px">${esc(a.body)}</div><div class="mut" style="font-size:11px;margin-top:6px">${fmtDate(a.created_at)}</div></div>
+      <div style="display:grid;gap:6px"><button class="chip ${a.active ? '' : 'off'}" data-ta="${a.id}">${a.active ? 'Visible' : 'Oculto'}</button><button class="btn red sm" data-da="${a.id}">Borrar</button></div></div>`).join('') : '<div class="empty">Aún no hay avisos.</div>';
+    $$('[data-ta]').forEach(b => b.onclick = async () => { const a = DATA.ann.find(x => x.id == b.dataset.ta); const { error } = await sb.from('announcements').update({ active: !a.active }).eq('id', a.id); if (error) return toast(error.message); a.active = !a.active; draw(); updateBadges(); });
+    $$('[data-da]').forEach(b => b.onclick = async () => { if (!confirm('¿Borrar este aviso?')) return; const { error } = await sb.from('announcements').delete().eq('id', b.dataset.da); if (error) return toast(error.message); DATA.ann = DATA.ann.filter(x => x.id != b.dataset.da); draw(); updateBadges(); });
+  };
+  $('#af').onsubmit = async e => {
+    e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+    const { data, error } = await sb.from('announcements').insert({ title: d.title.trim(), body: d.body.trim() }).select().single();
+    if (error) return toast('Error: ' + error.message + (error.message.includes('announcements') ? ' — ¿ejecutaste 02_admin_v2.sql en Supabase?' : ''));
+    DATA.ann.unshift(data); e.target.reset(); draw(); updateBadges(); toast('Aviso publicado');
+  };
+  draw();
+}
+
+const VIEWS = { resumen, postulantes, preguntas, carga, avisos };
+</script>
+</body>
+</html>
