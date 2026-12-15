@@ -63,6 +63,20 @@
     'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.'
   };
   const tr = (e) => ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.';
+
+  /* ---------- límite de intentos de inicio de sesión ---------- */
+  const MAX_TRIES = 3;                 // intentos permitidos antes de bloquear
+  const LOCK_MS = 5 * 60 * 1000;       // tiempo de bloqueo tras fallar (5 min)
+  const LK = 'radar-login-lock';
+  const loadLock = () => { try { return JSON.parse(localStorage.getItem(LK)) || {}; } catch (e) { return {}; } };
+  const keyOf = (email) => (email || '').trim().toLowerCase();
+  const lockFor = (email) => loadLock()[keyOf(email)] || { fails: 0, until: 0 };
+  const setLock = (email, rec) => {
+    const all = loadLock(), k = keyOf(email);
+    if (rec) all[k] = rec; else delete all[k];
+    try { localStorage.setItem(LK, JSON.stringify(all)); } catch (e) {}
+  };
+  const leftTime = (until) => { const s = Math.max(1, Math.ceil((until - Date.now()) / 1000)); return s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`; };
   const google = () => C.google ? `<div class="or">o</div>
       <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#347ca8" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>` : '';
 
@@ -101,8 +115,31 @@
       btn.disabled = true; err.textContent = '';
       try {
         if (v === 'login') {
-          const { error } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.pass });
-          if (error) throw error;
+          const email = d.email.trim();
+          const rec = lockFor(email);
+          // ¿sigue bloqueado por intentos previos?
+          if (rec.until && Date.now() < rec.until) {
+            err.textContent = `⛔ Demasiados intentos fallidos. Vuelve a intentar en ${leftTime(rec.until)}.`;
+            btn.disabled = false; return;
+          }
+          const { error } = await sb.auth.signInWithPassword({ email, password: d.pass });
+          if (error) {
+            // solo contamos como intento fallido cuando la contraseña/correo son incorrectos
+            if (error.message === 'Invalid login credentials') {
+              const fails = (rec.fails || 0) + 1;
+              if (fails >= MAX_TRIES) {
+                setLock(email, { fails: 0, until: Date.now() + LOCK_MS });
+                err.textContent = `⛔ Superaste los ${MAX_TRIES} intentos. Cuenta bloqueada por ${Math.round(LOCK_MS / 60000)} min.`;
+              } else {
+                setLock(email, { fails, until: 0 });
+                const left = MAX_TRIES - fails;
+                err.textContent = `Correo o contraseña incorrectos. Te queda${left === 1 ? '' : 'n'} ${left} intento${left === 1 ? '' : 's'}.`;
+              }
+              btn.disabled = false; return;
+            }
+            throw error; // otros errores (correo sin confirmar, red, etc.): flujo normal
+          }
+          setLock(email, null); // inicio correcto: limpia el contador
         } else if (v === 'signup') {
           const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim() }, emailRedirectTo: REDIRECT } });
           if (error) throw error;
