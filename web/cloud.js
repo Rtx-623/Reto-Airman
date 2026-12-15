@@ -68,7 +68,7 @@
 
   function view(v, msg = '') {
     ov.classList.remove('out');
-    const top = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>RETO AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
+    const top = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
     const foot = `<div class="foot">«Siempre Arriba»</div>`;
     if (v === 'loading') { ov.innerHTML = top + '<div class="spin"></div>'; return; }
     if (v === 'check') {

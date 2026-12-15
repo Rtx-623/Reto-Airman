@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Panel · Reto AIRMAN</title>
+<title>Panel · AIRMAN</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -157,7 +157,7 @@ function boot() {
 }
 function loginView(msg = '') {
   app.innerHTML = `<div class="center"><form class="card login form" id="lf">
-    <div class="brand" style="margin:0 0 8px"><i></i><div><b>RETO AIRMAN</b><small>Panel de administración</small></div></div>
+    <div class="brand" style="margin:0 0 8px"><i></i><div><b>AIRMAN</b><small>Panel de administración</small></div></div>
     <label>Correo<input class="in" name="email" type="email" required autocomplete="email"></label>
     <label>Contraseña<input class="in" name="pass" type="password" required autocomplete="current-password"></label>
     <div class="err">${esc(msg)}</div><button class="btn">Ingresar</button>
@@ -258,7 +258,7 @@ function resumen() {
   const qBy = Object.keys(SUBJ).map(k => [k, DATA.questions.filter(q => q.subject === k && q.active).length]);
   const inactive = post.filter(u => !u.updated_at || new Date(u.updated_at) < wk).length;
   $('#main').innerHTML = `
-    <h1>Hola, ${esc(PROF.full_name.split(' ')[0])} 👋</h1><p class="lead">Así va Reto AIRMAN · datos de los últimos 30 días</p>
+    <h1>Hola, ${esc(PROF.full_name.split(' ')[0])} 👋</h1><p class="lead">Así va AIRMAN · datos de los últimos 30 días</p>
     <div class="kpis">
       <div class="card kpi"><small>Postulantes</small><b>${num(post.length)}</b><span>+${newWk} esta semana</span></div>
       <div class="card kpi"><small>Activos (7 días)</small><b>${num(active)}</b><span>${post.length ? acc(active, post.length) : 0}% del total</span></div>

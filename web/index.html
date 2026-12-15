@@ -10,12 +10,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Reto AIRMAN">
+<meta name="apple-mobile-web-app-title" content="AIRMAN">
 <script src="config.js"></script>
 <script src="ranks.js"></script>
 <script src="cuerpo.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<title>Reto AIRMAN · Postulantes EOFAP</title>
+<title>AIRMAN · Postulantes EOFAP</title>
 <style>
 :root{
   --bg:#07152f;
@@ -57,6 +57,17 @@ svg{display:block}
 .side .reset{margin-top:22px;font-size:12px;color:var(--mut2);text-decoration:underline;cursor:pointer}
 @media (max-width:860px){.side{display:none}}
 @media (max-width:500px){body{display:block}.phone{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+/* Computadora: la app ocupa el alto de la ventana (sin marco de celular ni barra de estado falsa) */
+@media (min-width:501px){
+  .phone{width:440px;height:calc(100dvh - 32px);max-height:940px;border-radius:28px;
+    box-shadow:0 0 0 1px var(--line2),0 30px 90px rgba(0,0,0,.6),0 0 140px rgba(66,180,250,.08)}
+  .phone .status{display:none}
+  .scroll{padding-top:12px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  .scroll::-webkit-scrollbar{display:block;width:8px}
+  .scroll::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:8px}
+}
+.screen > .grp:first-child > .sec:first-child{margin-top:4px}
+.side .crest-big{height:120px;width:auto;margin-bottom:18px;filter:drop-shadow(0 8px 20px rgba(0,0,0,.5)) drop-shadow(0 0 22px rgba(245,198,79,.2))}
 
 .status{position:absolute;top:0;left:0;right:0;height:50px;padding:16px 32px 0;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:16px;z-index:30;pointer-events:none}
 .status .icons{display:flex;gap:6px;align-items:center}
@@ -343,21 +354,56 @@ h4{font-size:15px;font-weight:600}
 .explain:not(.bad){background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.4);color:#d5f5e8}
 .card{border-radius:22px}
 .chev i{border-right-color:var(--gold)!important;border-top-color:var(--gold)!important}
+/* Laptop y escritorio: diseño de página web, con menú lateral, contenido en dos columnas y ventanas centradas */
+@media (min-width:1024px){
+  body{display:block}
+  .side{display:none}
+  .phone{position:fixed;inset:0;width:auto;height:auto;max-height:none;border-radius:0;box-shadow:none}
+  .phone::before{mask-image:linear-gradient(180deg,#000 0%,transparent 45%)}
+  .nav{left:0;top:0;bottom:0;right:auto;width:248px;height:auto;border-radius:0;border:0;border-right:1px solid var(--line);
+    display:flex;flex-direction:column;gap:6px;padding:150px 16px 24px;box-shadow:none;background:rgba(7,20,44,.78)}
+  .nav::before{content:"AIRMAN";position:absolute;top:26px;left:18px;right:12px;height:96px;padding-left:74px;display:flex;flex-direction:column;justify-content:center;
+    font-size:21px;font-weight:700;letter-spacing:.16em;color:var(--text);background:url(logo-eofap.png) left center/auto 100% no-repeat}
+  .nav::after{content:"Preparación para postulantes a la EOFAP";position:absolute;top:84px;left:92px;right:12px;font-size:11px;line-height:1.35;color:var(--mut)}
+  .nav .pill{display:none}
+  .nav button{flex-direction:row;justify-content:flex-start;gap:14px;height:52px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:500;border:1px solid transparent}
+  .nav button:hover{background:rgba(255,255,255,.04);color:var(--text)}
+  .nav button.on{background:var(--gdim);border-color:rgba(66,180,250,.35);color:var(--g)}
+  .scroll{left:248px;padding:8px 0 60px}
+  .hdr{max-width:1000px;margin:0 auto;height:76px;padding:0 28px}
+  .hdr .crest,.hdr .jet,.hdr h2,.hdr .chev{display:none}
+  .hdr small{font-size:13px}
+  .me-btn{top:20px;right:28px}
+  .screen{max-width:1000px;margin:0 auto;padding:0 28px}
+  .screen.on{columns:2;column-gap:22px}
+  .screen.on > *{break-inside:avoid}
+  .screen.on > .grp{margin-bottom:22px}
+  .grp > .sec:first-child{margin-top:0}
+  .veil{z-index:60}
+  .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(640px,calc(100vw - 48px));height:min(88vh,880px);z-index:61;
+    border-radius:24px;border:1px solid var(--line2);box-shadow:0 30px 90px rgba(0,0,0,.6);
+    transform:translate(-50%,-46%);opacity:0;visibility:hidden;transition:transform .35s var(--ease),opacity .3s,visibility .35s}
+  .sheet.on{transform:translate(-50%,-50%);opacity:1;visibility:visible}
+  .sheet .grab{visibility:hidden;margin-top:4px}
+  .sh-body{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  .toast{top:24px}
+  #phone > .auth{padding:56px max(26px,calc(50% - 210px)) 30px!important}
+}
 </style>
 </head>
 <body>
 
 <aside class="side">
-  <h1>Reto <span>AIRMAN</span></h1>
-  <p>Prototipo interactivo de app de preparación para postulantes a la EOFAP: académico, físico y competencia en una sola misión.</p>
+  <img class="crest-big" src="logo-eofap.png" alt="">
+  <h1><span>AIRMAN</span></h1>
+  <p>Tu preparación para postular a la Escuela de Oficiales FAP: académico, físico y nutrición en una sola misión.</p>
   <ul>
     <li><b>01</b> Resuelve cuestionarios por materia con explicación.</li>
     <li><b>02</b> Haz un simulacro cronometrado de admisión.</li>
-    <li><b>03</b> Sigue tu entrenamiento del día y registra pruebas físicas.</li>
-    <li><b>04</b> Entra a un combate en vivo y sube de rango: de Recluta a Azor.</li>
+    <li><b>03</b> Sigue tu plan de entrenamiento, carrera y comidas del día.</li>
+    <li><b>04</b> Compite en el ranking y sube de rango: de Recluta a Azor.</li>
   </ul>
-  <p style="margin-top:16px">Tu progreso se guarda en este navegador.</p>
-  <div class="reset" id="resetBtn">Reiniciar progreso</div>
+  <p style="margin-top:16px">Tu progreso se guarda en tu cuenta: entra con el mismo correo desde la computadora o el celular.</p>
 </aside>
 
 <div class="phone" id="phone">
@@ -374,7 +420,7 @@ h4{font-size:15px;font-weight:600}
     <header class="hdr">
       <div class="crest"><img src="logo-eofap.png" alt="Escudo de la Escuela de Oficiales FAP"></div>
       <div>
-        <h2>RETO AIRMAN</h2>
+        <h2>AIRMAN</h2>
         <div class="chev"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <small id="misionLbl">MISIÓN 112/180</small>
       </div>
@@ -568,7 +614,7 @@ const nextTest=()=>Object.keys(FIT).find(k=>!S.fit[k])||Object.keys(FIT).sort((a
 /* =================== SCREENS =================== */
 function rRadar(){
   const d=S.daily,ti=todayIdx(),days='LMMJVSD',wk=weekDays(),ds=dailySubj(),nt=nextTest(),r=S.fit[nt],prog=nt==='run'&&!runOpen(),t=prog?runInfo():FIT[nt];
-  return `${(window.CLOUD_NEWS||[]).slice(0,3).map(a=>`<div class="card" style="border-color:rgba(255,194,75,.35);background:rgba(40,32,10,.45)"><div class="row" style="align-items:flex-start"><div class="ico sm" style="color:var(--amber);background:rgba(255,194,75,.1);border-color:rgba(255,194,75,.3)">${ic('bell',16)}</div><div style="flex:1;min-width:0"><div class="lbl" style="color:var(--amber)">Aviso</div><h4 style="margin:2px 0 4px">${esc2(a.title)}</h4>${a.body?`<div class="mut">${esc2(a.body)}</div>`:''}</div></div></div>`).join('')}
+  return `<div class="grp">${(window.CLOUD_NEWS||[]).slice(0,3).map(a=>`<div class="card" style="border-color:rgba(255,194,75,.35);background:rgba(40,32,10,.45)"><div class="row" style="align-items:flex-start"><div class="ico sm" style="color:var(--amber);background:rgba(255,194,75,.1);border-color:rgba(255,194,75,.3)">${ic('bell',16)}</div><div style="flex:1;min-width:0"><div class="lbl" style="color:var(--amber)">Aviso</div><h4 style="margin:2px 0 4px">${esc2(a.title)}</h4>${a.body?`<div class="mut">${esc2(a.body)}</div>`:''}</div></div></div>`).join('')}
   <div class="card glow">
     <div class="row between" style="align-items:flex-start">
       <div><span class="chip">Hoy</span>
@@ -586,7 +632,9 @@ function rRadar(){
       <div class="big" style="margin:14px 0 8px" data-count="${fitPct()}" data-suf="%">0%</div>${bar(fitPct())}
       <div class="mut" style="margin-top:10px;font-size:11.5px">${fitDone()} de 5 pruebas</div></div>
   </div>
-  <div class="card tap" style="margin-top:12px" data-fit="${nt}">
+  </div>
+  <div class="grp">
+  <div class="card tap" data-fit="${nt}">
     <div class="row between mb"><div class="row" style="gap:8px">${ic('flag',18)}<b style="font-size:14px;font-weight:500">Próximo desafío</b></div><span class="mut">${r?'Mejora tu marca':'Pendiente'}</span></div>
     <div class="row"><div class="scene">${nt==='run'||nt==='nat'?SC_RUN:SC_PULL}</div>
       <div style="flex:1"><div class="lbl">Físico</div><h4 style="font-size:16px;margin:3px 0">${t.n}</h4>
@@ -595,19 +643,24 @@ function rRadar(){
   </div>
   ${sec('Tu progreso esta semana','chart')}
   <div class="card"><div class="week">${[...days].map((l,i)=>`<div class="day ${S.days[wk[i]]?'done':''} ${i===ti&&!S.days[wk[i]]?'today':''}" data-day="${i}">${l}<div class="d">${S.days[wk[i]]?ic('check',14,3):`<span>${l}</span>`}</div></div>`).join('')}</div>
-    <div class="mut" style="text-align:center;font-size:11.5px;margin-top:10px">Racha actual: <b style="color:var(--text)">${streak()} día${streak()===1?'':'s'}</b> · ${missions()} misiones cumplidas</div></div>`;
+    <div class="mut" style="text-align:center;font-size:11.5px;margin-top:10px">Racha actual: <b style="color:var(--text)">${streak()} día${streak()===1?'':'s'}</b> · ${missions()} misiones cumplidas</div></div>
+  </div>`;
 }
 
 function rAcademia(){
   const tags=SUBJ_KEYS,tq=totalQ();
   return `
+  <div class="grp">
   <div class="card glow hero"><span class="chip">Academia</span><div class="art">${ART_CAP}</div>
     <h1>Prepárate para tus objetivos</h1>
     <p class="mut">Cuestionarios interactivos, bancos de preguntas y simulacros de admisión en todas las materias.</p>
     <div class="btnrow"><button class="btn" data-act="study">${ic('play',16)} Continuar estudiando</button><button class="go" data-act="study">${ic('chev')}</button></div></div>
   ${sec('Tus materias',null,'Ver todas','allsubj')}
   <div class="subs" id="subs">${tags.map(k=>`<div class="card sub tap ${S.selSubj===k?'sel':''}" data-subj="${k}"><div class="ico">${ic(SUBJ[k].i)}</div><b>${SUBJ[k].n}</b><span>${subjN(k)?subjPct(k)+'%':'—'}</span>${bar(subjPct(k))}</div>`).join('')}</div>
-  <div class="card tap" style="margin-top:12px" data-act="bank">
+  </div>
+  <div class="grp">
+  ${sec('Practica','doc')}
+  <div class="card tap" data-act="bank">
     <div class="row"><div class="ico sm">${ic('doc',18)}</div><div style="flex:1"><h4>Banco de preguntas</h4><div class="mut">${tq} preguntas disponibles</div></div>${ic('chev',18)}</div>
     <div class="tags">${tags.map(k=>`<span class="tag ${S.bankTag===k?'on':''}" data-tag="${k}">${SUBJ[k].n} · ${(Q[k]||[]).length}</span>`).join('')}</div></div>
   <div class="card tap" data-act="sim">
@@ -617,12 +670,15 @@ function rAcademia(){
       <div style="flex:1"><div class="lbl">Simulacro</div><h4 style="margin:3px 0">Admisión EOFAP</h4>
         <div class="meta" style="gap:10px"><span>${ic('clock',13)} 20 min</span><span>${ic('doc',13)} ${Math.min(10,tq)} preg.</span></div>
         <div class="mut" style="font-size:11px">Repasa y mide tu nivel de preparación.</div></div></div></div>
+  </div>
+  <div class="grp">
   ${sec('Tu rendimiento académico','chart','Ver estadísticas','stats')}
   <div class="card stats4">
     <div class="stat green">${ic('target',20)}<div><b data-count="${acc()}" data-suf="%">0</b><small>Acierto global</small></div></div>
     <div class="stat green">${ic('chart',20)}<div style="color:var(--text)"><b data-count="${S.answered}">0</b><small>Preguntas resueltas</small></div></div>
     <div class="stat" style="color:var(--amber)">${ic('fire',20)}<div style="color:var(--text)"><b data-count="${streak()}">0</b><small>Días de racha</small></div></div>
     <div class="stat green">${ic('star',20)}<div style="color:var(--text)"><b>${myRank()&&window.CLOUD_TOTAL?'Top '+Math.max(1,Math.round(myRank()/CLOUD_TOTAL*100))+'%':rankTxt()}</b><small>Entre postulantes</small></div></div>
+  </div>
   </div>`;
 }
 
@@ -636,8 +692,9 @@ function rFit(){
   const perfTxt=prev?'vs. semana<br>pasada':'entrenados<br>esta semana';
   const rec=recovery(),segN=Math.round(rec/100*6);
   const planIdx=S.plan.done.findIndex(x=>!x);const pw=planIdx<0?4:Math.floor(planIdx/4)+1;
-  const lastRun=S.runs[S.runs.length-1];
   return `
+  <div class="grp">
+  ${sec('Hoy','target')}
   <div class="card glow train">
     <div class="art">${SC_GYM}</div>
     <div style="position:relative">
@@ -652,11 +709,19 @@ function rFit(){
       <div class="btnrow"><button class="btn" data-act="workout">${ic(doneToday?'check':'play',16)} ${doneToday?'Entrenamiento de hoy listo':wd?'Continuar entrenamiento':'Ver entrenamiento'}</button><button class="go" data-act="workout">${ic('chev')}</button></div>
     </div>
   </div>
-  ${bodyCard()}
   ${runCard()}
-  <div class="card tap igcard" style="margin-top:12px" data-act="ig">
-    <div class="row"><div class="ico igico">${ic('camera',22,2)}</div><div style="flex:1"><h4>Comparte tu carrera en Instagram</h4><div class="mut">${lastRun?`Última: ${lastRun.km} km · ${paceOf(lastRun.km,lastRun.sec)} /km`:'Registra tu distancia y ritmo, y etiqueta a la EOFAP'}</div></div>${ic('chev',18)}</div>
+  ${bodyCard()}
+  <div class="card tap" style="margin-top:12px" data-act="recov">
+    ${cardHead('heart','Recuperación')}
+    <div class="row" style="margin-top:12px;align-items:flex-end;gap:16px">
+      <div><div class="big" data-count="${rec}" data-suf="%">0%</div><div style="font-size:13px">${rec>=70?'Listo para entrenar':rec>=50?'Entrena suave':'Necesitas descanso'}</div></div>
+      <div style="flex:1"><div class="segs">${Array.from({length:6},(_,i)=>`<i data-seg="${i<segN?1:0}"></i>`).join('')}</div>
+      <div class="mut" style="font-size:11.5px;text-align:right;margin-top:8px">Estimada según tu último entrenamiento.</div></div>
+    </div>
   </div>
+  </div>
+  <div class="grp">
+  ${sec('Tu progreso','chart')}
   <div class="grid2">
     <div class="card tap" data-act="activities">${cardHead('chart','Actividades')}
       <div class="row" style="margin-top:12px;gap:10px"><span class="big" style="font-size:34px" data-count="${count}">0</span><span class="mut" style="line-height:1.25">días activos<br>esta semana</span></div>
@@ -683,25 +748,21 @@ function rFit(){
         <div class="mut" style="font-size:11.5px">Gana fuerza, mejora tu resistencia y alcanza tu mejor versión.</div></div>
     </div>
   </div>
-  <div class="card tap" data-act="recov">
-    ${cardHead('heart','Recuperación')}
-    <div class="row" style="margin-top:12px;align-items:flex-end;gap:16px">
-      <div><div class="big" data-count="${rec}" data-suf="%">0%</div><div style="font-size:13px">${rec>=70?'Listo para entrenar':rec>=50?'Entrena suave':'Necesitas descanso'}</div></div>
-      <div style="flex:1"><div class="segs">${Array.from({length:6},(_,i)=>`<i data-seg="${i<segN?1:0}"></i>`).join('')}</div>
-      <div class="mut" style="font-size:11.5px;text-align:right;margin-top:8px">Estimada según tu último entrenamiento.</div></div>
-    </div>
   </div>
+  <div class="grp">
   ${sec('Pruebas de admisión','flag',`${fitDone()}/5 · ${fitPct()}%`,'')}
   ${Object.entries(FIT).map(([k,t])=>{const r=S.fit[k],lock=k==='run'&&!runOpen();return `<div class="card tap test" data-fit="${k}">
     <div class="ico">${ic(t.i)}</div>
     <div class="info"><h4>${t.n}</h4><div class="mut">${r?`Mejor marca: <b style="color:var(--text)">${r.v}</b>`:lock?`Antes, tu plan: ahora toca ${kmTxt(RUN_PLAN[runNext()][0])} km`:t.d}</div></div>
-    <span class="score ${r?'ok':'no'}">${r?r.s+' pts':lock?`${runNext()}/18`:'Pendiente'}</span>${ic('chev',16)}</div>`}).join('')}`;
+    <span class="score ${r?'ok':'no'}">${r?r.s+' pts':lock?`${runNext()}/18`:'Pendiente'}</span>${ic('chev',16)}</div>`}).join('')}
+  </div>`;
 }
 
 function rComp(){
   const lb=leaderboard(),top=lb.slice(0,3),real=!!(window.CLOUD_LB&&CLOUD_LB.length);
   return `
-  <div class="row mb" style="margin-top:2px"><div class="ico round">${ic('trophy')}</div><div><h3>Competencia</h3><div class="mut">Demuestra tu nivel. Compite. Evoluciona.</div></div></div>
+  <div class="grp">
+  <div class="row mb ttl" style="margin-top:2px"><div class="ico round">${ic('trophy')}</div><div><h3>Competencia</h3><div class="mut">Demuestra tu nivel. Compite. Evoluciona.</div></div></div>
   <div class="card glow">
     <div class="compart">${ph(IMG.jet2,'center 30%')}</div>
     <div class="row between mb"><span class="chip live"><span class="dot"></span>Sala abierta</span><span class="mut row" style="gap:5px">${ic('users',14)} <b data-online style="color:var(--text)">${online()}</b> en línea</span></div>
@@ -710,6 +771,9 @@ function rComp(){
     <p class="mut" style="max-width:220px;margin-bottom:14px;position:relative">Cada segundo cuenta. Tu puntaje suma a tu rango y al ranking nacional.</p>
     <div class="btnrow"><button class="btn" data-act="combat">${ic('play',16)} Entrar al combate</button><button class="go" data-act="combat">${ic('chev')}</button></div>
   </div>
+  </div>
+  <div class="grp">
+  ${sec('Tu posición','chart')}
   <div class="grid2">
     <div class="card tap" data-act="ranking">${cardHead('chart','Mi ranking')}
       <div class="row" style="margin:12px 0 6px;gap:10px"><div class="big">${rankTxt()}</div><div class="mut" style="font-size:10.5px;line-height:1.3">${window.CLOUD_TOTAL?`de ${CLOUD_TOTAL.toLocaleString('es-PE')}<br>postulantes`:'sin puesto<br>todavía'}</div></div>
@@ -721,7 +785,8 @@ function rComp(){
     </div>
   </div>
   ${sec('Top 3 del ranking','chart','Ver todos','ranking')}
-  <div class="card" style="padding:6px 14px">${real?top.map((p,i)=>leadRow(p,i)).join(''):`<div class="mut" style="padding:18px;text-align:center;font-size:13px">Aún no hay postulantes en el ranking.<br>¡Responde preguntas y sé el primero!</div>`}</div>`;
+  <div class="card" style="padding:6px 14px">${real?top.map((p,i)=>leadRow(p,i)).join(''):`<div class="mut" style="padding:18px;text-align:center;font-size:13px">Aún no hay postulantes en el ranking.<br>¡Responde preguntas y sé el primero!</div>`}</div>
+  </div>`;
 }
 function leaderboard(){if(window.CLOUD_LB&&CLOUD_LB.length)return CLOUD_LB;return [{n:'Tú',c:'#42b4fa',lv:rankName(),p:myPts(),me:1}]}
 const MC=['#ffd166','#c0c7d1','#e0a173'];
@@ -980,7 +1045,7 @@ function shareRun(pre={}){
   };
 }
 function storyView({blob,url},{km,sec}){
-  const caption=`${String(km).replace('.',',')} km en ${fmtTime(sec)} · ritmo ${paceOf(km,sec)}/km 💪✈️\nEntrenando cada día para ingresar a la EOFAP con Reto AIRMAN.\n${IG_TAG} #EOFAP #PostulanteEOFAP #RetoAIRMAN #RumboALaEOFAP`;
+  const caption=`${String(km).replace('.',',')} km en ${fmtTime(sec)} · ritmo ${paceOf(km,sec)}/km 💪✈️\nEntrenando cada día para ingresar a la EOFAP con AIRMAN.\n${IG_TAG} #EOFAP #PostulanteEOFAP #AIRMANEOFAP #RumboALaEOFAP`;
   const file=new File([blob],'reto-airman-carrera.png',{type:'image/png'});
   const canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));
   $('#shBody').innerHTML=`
@@ -1022,7 +1087,7 @@ async function makeStory({km,sec,photo}){
   }
   x.textAlign='left';x.fillStyle='#e9f2f7';
   try{const lg=await loadImg('logo-eofap.png'),lh=170,lw=lg.width*lh/lg.height;x.drawImage(lg,84,84,lw,lh)}catch(e){}
-  x.font=`700 50px ${F}`;x.fillText(sp('RETO AIRMAN',8),206,166);
+  x.font=`700 50px ${F}`;x.fillText(sp('AIRMAN',8),206,166);
   x.fillStyle='rgba(233,242,247,.7)';x.font=`500 30px ${F}`;x.fillText(sp(new Date().toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long'}).toUpperCase(),3),208,212);
   x.textAlign='center';
   x.fillStyle=G;x.font=`700 40px ${F}`;x.fillText(sp('CARRERA COMPLETADA',10),W/2,1120);
@@ -1079,7 +1144,7 @@ function confetti(){const ph=$('#phone'),cols=['#42b4fa','#a9ddfd','#ffd166','#f
     const dx=(Math.random()-.5)*360,dy=-(150+Math.random()*250);
     c.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${Math.random()*720}deg)`,opacity:1,offset:.45},{transform:`translate(${dx*1.3}px,${dy+620}px) rotate(${Math.random()*1080}deg)`,opacity:0}],{duration:1800+Math.random()*800,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>c.remove()}}
 
-$('#resetBtn').onclick=()=>{if(!confirm('¿Borrar el progreso guardado en este dispositivo?'))return;localStorage.removeItem(KEY);S=defaults();rollover();render('radar');toast('Progreso reiniciado')};
+if($('#resetBtn'))$('#resetBtn').onclick=()=>{if(!confirm('¿Borrar el progreso guardado en este dispositivo?'))return;localStorage.removeItem(KEY);S=defaults();rollover();render('radar');toast('Progreso reiniciado')};
 render(S.tab);
 </script>
 <script src="cloud.js"></script>

@@ -1,6 +1,6 @@
 {
-  "name": "Reto AIRMAN · Postulantes EOFAP",
-  "short_name": "Reto AIRMAN",
+  "name": "AIRMAN · Postulantes EOFAP",
+  "short_name": "AIRMAN",
   "description": "Preparación académica, física y competencia para postulantes a la EOFAP.",
   "start_url": "./index.html",
   "scope": "./",
