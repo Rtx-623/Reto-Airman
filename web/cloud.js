@@ -46,7 +46,13 @@
   .auth .foot{margin-top:auto;padding-top:20px;text-align:center;font-size:11px;color:var(--mut2)}
   .pf input{width:100%;height:46px;border-radius:13px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);padding:0 14px;font:inherit;outline:none;margin:6px 0 12px}
   .pf input:focus{border-color:var(--g)}
-  .pf label{font-size:12px;color:var(--mut)}`;
+  .pf label{font-size:12px;color:var(--mut)}
+  .cm{position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:cmIn .2s ease-out}
+  .cm .box{width:100%;max-width:340px;border-radius:22px;padding:22px 20px 18px;background:linear-gradient(180deg,#143468,#0a1d3d);border:1px solid var(--line2);
+    box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:center;font-size:14px;line-height:1.55;animation:cmPop .25s cubic-bezier(.2,.8,.2,1)}
+  .cm .box .btn{margin-top:10px}
+  @keyframes cmIn{from{opacity:0}to{opacity:1}}
+  @keyframes cmPop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}`;
   document.head.appendChild(st);
 
   const ov = document.createElement('div');
@@ -62,7 +68,40 @@
     'Unable to validate email address: invalid format': 'El correo no es válido.',
     'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.'
   };
-  const tr = (e) => ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.';
+  const tr = (e) => (e?.code === '23505' ? 'Ese nickname ya está en uso. Elige otro.' : ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.');
+
+  /* ---------- nickname público (lo único que se ve en el ranking) ---------- */
+  const NICK_RE = /^[A-Za-z0-9_.]{3,20}$/;
+  const NICK_HINT = 'De 3 a 20 caracteres: letras, números, punto o guion bajo. Sin espacios.';
+  const nickField = (val = '') => `<label>Nickname (usuario público)<input name="nick" autocomplete="username" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" value="${esc(val)}" placeholder="Ej. Halcon_07">
+               <span style="font-size:11px;color:var(--mut2)">Es lo único que verán los demás en el ranking. ${NICK_HINT}</span></label>`;
+  // Revisa formato y que nadie más lo use. Devuelve null si está libre,
+  // o { msg, sug } con el problema y, si ya existe, un nickname libre sugerido.
+  async function nickCheck(nick) {
+    if (!NICK_RE.test(nick)) return { msg: 'Nickname no válido. ' + NICK_HINT };
+    const { data, error } = await sb.rpc('nickname_available', { nick });
+    if (error) throw error;
+    if (data) return null;
+    const s = await sb.rpc('suggest_nickname', { nick });
+    return { msg: `Ya existe alguien con el nickname «${nick}».`, sug: s.data || '' };
+  }
+  // Muestra el problema y la sugerencia; al tocar la sugerencia se copia al campo
+  function showNickErr(err, input, r) {
+    err.innerHTML = esc(r.msg) + (r.sug ? `<br>Prueba con: <a class="sug" style="color:var(--g);cursor:pointer;font-weight:700;text-decoration:underline">${esc(r.sug)}</a>` : '');
+    const a = err.querySelector('.sug');
+    if (a) a.onclick = () => { input.value = r.sug; err.textContent = ''; input.focus(); };
+  }
+  // Revisa el nickname apenas el postulante termina de escribirlo
+  function liveNick(form) {
+    const input = form.querySelector('[name=nick]'), err = form.querySelector('.err');
+    if (!input) return;
+    input.addEventListener('change', async () => {
+      const nick = input.value.trim();
+      if (!nick) return;
+      try { const r = await nickCheck(nick); if (input.value.trim() !== nick) return; r ? showNickErr(err, input, r) : (err.textContent = ''); } catch (e) {}
+    });
+  }
+  let nickDone = null;   // se resuelve cuando el postulante guarda su nickname
 
   /* ---------- límite de intentos de inicio de sesión ---------- */
   const MAX_TRIES = 3;                 // intentos permitidos antes de bloquear
@@ -106,25 +145,31 @@
       login: { t: 'Ingresar', f: `<label>Correo<input name="email" type="email" autocomplete="email" required></label>
                <label>Contraseña<input name="pass" type="password" autocomplete="current-password" required minlength="6"></label>`,
                l: `<a data-v="reset">¿Olvidaste tu contraseña?</a><a data-v="signup">Crear cuenta</a>` },
-      signup: { t: 'Crear cuenta', f: `<label>Nombre y apellido<input name="name" autocomplete="name" required maxlength="60"></label>
+      signup: { t: 'Crear cuenta', f: `<label>Nombre y apellido (privado)<input name="name" autocomplete="name" required maxlength="60"></label>
+               ${nickField()}
                <label>Correo<input name="email" type="email" autocomplete="email" required></label>
                <label>Fecha de nacimiento<input name="birth" type="date" required max="${hoyISO()}"></label>
                <label>Contraseña (mínimo 6 caracteres)<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`,
                l: `<span></span><a data-v="login">Ya tengo cuenta</a>` },
       reset: { t: 'Enviar enlace', f: `<label>Correo de tu cuenta<input name="email" type="email" autocomplete="email" required></label>`,
                l: `<span></span><a data-v="login">Volver</a>` },
+      nick: { t: 'Guardar y entrar', f: `<div class="ok" style="text-align:left">Elige tu <b>nickname</b>: es el nombre con el que aparecerás en el ranking. Tu nombre, correo y datos personales no se muestran a nadie.</div>
+               ${nickField()}`, l: `<span></span><a id="nickOut">Cerrar sesión</a>` },
       newpass: { t: 'Guardar contraseña', f: `<label>Nueva contraseña<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`, l: '' }
     }[v];
     ov.innerHTML = top + `<form novalidate>${F.f}<div class="err">${esc(msg)}</div><button class="btn" type="submit">${F.t}</button>
       ${v === 'login' || v === 'signup' ? google() : ''}<div class="links">${F.l}</div></form>` + foot;
     ov.querySelectorAll('[data-v]').forEach((a) => (a.onclick = () => view(a.dataset.v)));
+    const out = ov.querySelector('#nickOut');
+    if (out) out.onclick = async () => { await sb.auth.signOut(); location.reload(); };
     const g = ov.querySelector('#gBtn');
     if (g) g.onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT } });
     const form = ov.querySelector('form');
+    liveNick(form);
     form.onsubmit = async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form)), btn = form.querySelector('[type=submit]'), err = form.querySelector('.err');
-      if (!form.checkValidity()) { err.textContent = 'Completa todos los campos correctamente.'; return; }
+      if (!form.checkValidity()) { err.textContent = d.nick?.trim() && !NICK_RE.test(d.nick.trim()) ? 'Nickname no válido. ' + NICK_HINT : 'Completa todos los campos correctamente.'; return; }
       btn.disabled = true; err.textContent = '';
       try {
         if (v === 'login') {
@@ -159,9 +204,22 @@
           if (m === null) { err.textContent = 'Ingresa una fecha de nacimiento válida.'; btn.disabled = false; return; }
           if (m < MIN_MESES) { err.textContent = 'Debes tener al menos 14 años para participar.'; btn.disabled = false; return; }
           if (m > MAX_MESES) { err.textContent = 'La edad máxima para participar es 21 años y 11 meses.'; btn.disabled = false; return; }
-          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim(), birthdate: d.birth }, emailRedirectTo: REDIRECT } });
+          const nick = d.nick.trim();
+          const bad = await nickCheck(nick);
+          if (bad) { showNickErr(err, form.querySelector('[name=nick]'), bad); btn.disabled = false; return; }
+          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim(), nickname: nick, birthdate: d.birth }, emailRedirectTo: REDIRECT } });
           if (error) throw error;
           if (!data.session) return view('check', d.email.trim());
+        } else if (v === 'nick') {
+          const nick = d.nick.trim();
+          const bad = await nickCheck(nick);
+          if (bad) { showNickErr(err, form.querySelector('[name=nick]'), bad); btn.disabled = false; return; }
+          const { error } = await sb.from('profiles').update({ nickname: nick }).eq('id', ME.id);
+          if (error) throw error;
+          PROF.nickname = nick;
+          view('loading');
+          nickDone?.();
+          return;
         } else if (v === 'reset') {
           const { error } = await sb.auth.resetPasswordForEmail(d.email.trim(), { redirectTo: REDIRECT });
           if (error) throw error;
@@ -190,7 +248,7 @@
     lastRank = Date.now();
     const [r, lb, cm] = await Promise.all([sb.rpc('my_rank'), sb.rpc('get_leaderboard', { lim: 20 }), sb.rpc('community_stats')]);
     if (r.data?.[0]) { window.CLOUD_RANK = Number(r.data[0].pos); window.CLOUD_TOTAL = Math.max(1, Number(r.data[0].total)); }
-    if (lb.data) window.CLOUD_LB = lb.data.map((u) => ({ n: u.user_id === ME.id ? 'Tú' : short(u.full_name), c: color(u.user_id), lv: level(u.points), p: u.points, me: u.user_id === ME.id }));
+    if (lb.data) window.CLOUD_LB = lb.data.map((u) => ({ n: u.user_id === ME.id ? 'Tú' : (u.nickname || 'Postulante'), c: color(u.user_id), lv: level(u.points), p: u.points, me: u.user_id === ME.id }));
     if (cm.data?.[0]) window.CLOUD_COMM = { total: Number(cm.data[0].total), online: Math.max(1, Number(cm.data[0].online)) };
   }
 
@@ -234,6 +292,11 @@
         sb.from('progress').select('data').eq('user_id', user.id).maybeSingle()
       ]);
       PROF = p.data || { full_name: user.email, role: 'postulante', email: user.email };
+      // Nickname obligatorio: cuentas antiguas o creadas con Google lo eligen aquí
+      if (p.data && !PROF.nickname) {
+        await new Promise((ok) => { nickDone = ok; view('nick'); });
+        nickDone = null;
+      }
       const cloud = g.data?.data;
       let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
       const base = cloud && Object.keys(cloud).length ? cloud : local || {};
@@ -258,8 +321,12 @@
     const staff = PROF.role === 'admin' || PROF.role === 'docente';
     openSheet(head('users', 'Mi perfil', esc(PROF.email || ME.email)), `
       <div class="card glow row" style="gap:14px"><div class="av" style="width:54px;height:54px;font-size:22px;background:${color(ME.id)};margin:0">${esc((PROF.full_name || 'C')[0].toUpperCase())}</div>
-        <div style="flex:1"><h4>${esc(PROF.full_name)}</h4><span class="chip" style="margin-top:6px">${esc(PROF.role)}</span></div></div>
-      <form class="pf" id="pf"><label>Nombre y apellido</label><input name="full_name" value="${esc(PROF.full_name)}" maxlength="60" required>
+        <div style="flex:1"><h4>${esc(PROF.full_name)}</h4><div class="mut" style="font-size:12.5px">@${esc(PROF.nickname || '—')}</div><span class="chip" style="margin-top:6px">${esc(PROF.role)}</span></div></div>
+      <div class="card" style="margin-top:12px;padding:14px 16px"><div class="row between" style="gap:10px">
+        <div style="min-width:0"><div class="mut" style="font-size:12px">Nickname (público, aparece en el ranking)</div><b style="font-size:16px">@${esc(PROF.nickname || '—')}</b>
+          <div class="mut" style="font-size:11.5px;margin-top:3px">${(PROF.nickname_changes || 0) >= 1 ? 'Ya usaste tu único cambio de nickname.' : 'Puedes cambiarlo solo 1 vez.'}</div></div>
+        <button type="button" class="btn ghost" id="nickChg" style="width:auto;padding:0 14px;height:40px;font-size:13px;flex:none">Cambiar</button></div></div>
+      <form class="pf" id="pf" style="margin-top:12px"><label>Nombre y apellido (privado)</label><input name="full_name" value="${esc(PROF.full_name)}" maxlength="60" required>
         <label>Ciudad</label><input name="city" value="${esc(PROF.city || '')}" maxlength="40" placeholder="Ej. Lima">
         <button class="btn" type="submit">Guardar cambios</button></form>
       ${staff ? `<a class="btn ghost" style="margin-top:12px;text-decoration:none" href="admin.html">${ic('chart', 16)} Panel de administración</a>` : ''}
@@ -267,13 +334,102 @@
     document.getElementById('pf').onsubmit = async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
-      const { error } = await sb.from('profiles').update({ full_name: d.full_name.trim(), city: d.city.trim() }).eq('id', ME.id);
-      if (error) return toast('No se pudo guardar');
-      Object.assign(PROF, d); document.getElementById('meBtn').textContent = d.full_name.trim()[0].toUpperCase();
+      d.full_name = d.full_name.trim(); d.city = d.city.trim();
+      if (!d.full_name) return toast('Escribe tu nombre');
+      const { error } = await sb.from('profiles').update({ full_name: d.full_name, city: d.city }).eq('id', ME.id);
+      if (error) return toast(esc(tr(error)));
+      Object.assign(PROF, d); document.getElementById('meBtn').textContent = d.full_name[0].toUpperCase();
       toast(`${ic('check', 16)} Perfil actualizado`); refreshRank(true);
+    };
+    document.getElementById('nickChg').onclick = () => {
+      if ((PROF.nickname_changes || 0) < 1) return changeNick();
+      const m = centerBox(`<div style="font-size:34px;line-height:1">⛔</div>
+        <h4 style="margin:10px 0 6px;font-size:17px">No puedes cambiar tu nickname</h4>
+        <div class="mut">Ya cambiaste tu nickname una vez. No se puede cambiar de nuevo.</div>
+        <button class="btn" data-ok>Entendido</button>`);
+      m.querySelector('[data-ok]').onclick = () => m.remove();
     };
     document.getElementById('logout').onclick = async () => { await push(); await sb.auth.signOut(); location.reload(); };
   };
+
+  /* ---------- ventana emergente centrada ---------- */
+  function centerBox(html) {
+    const m = document.createElement('div');
+    m.className = 'cm';
+    m.innerHTML = `<div class="box" role="dialog" aria-modal="true">${html}</div>`;
+    document.getElementById('phone').appendChild(m);
+    return m;
+  }
+
+  /* ---------- cambio único de nickname (pide contraseña y confirmación) ---------- */
+  function changeNick() {
+    const email = PROF.email || ME.email;
+    openSheet(head('users', 'Cambiar nickname', 'Paso 1 de 2 · verifica que eres tú'), `
+      <div class="card" style="padding:12px 14px;font-size:13px;line-height:1.5">Tu nickname actual es <b>@${esc(PROF.nickname)}</b>. Solo puedes cambiarlo <b>una vez</b>.</div>
+      <form class="pf auth-like" id="nkf" novalidate style="margin-top:12px">
+        <label>Nuevo nickname</label><input name="nick" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="off" placeholder="Ej. Halcon_07">
+        <div class="mut" style="font-size:11px;margin:-6px 0 12px">${NICK_HINT}</div>
+        <label>Contraseña de tu cuenta</label><input name="pass" type="password" required minlength="6" autocomplete="current-password">
+        <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin-bottom:10px"></div>
+        <button class="btn" type="submit">Continuar</button>
+        <button class="btn dark" type="button" id="nkCancel" style="margin-top:10px">Cancelar</button></form>`);
+    const form = document.getElementById('nkf'), err = form.querySelector('.err'), input = form.nick;
+    liveNick(form);
+    document.getElementById('nkCancel').onclick = () => document.getElementById('meBtn').click();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const nick = input.value.trim(), pass = form.pass.value, btn = form.querySelector('[type=submit]');
+      if (!NICK_RE.test(nick)) { err.textContent = 'Nickname no válido. ' + NICK_HINT; return; }
+      if (nick.toLowerCase() === (PROF.nickname || '').toLowerCase()) { err.textContent = 'Ese ya es tu nickname. Escribe uno nuevo.'; return; }
+      if (pass.length < 6) { err.textContent = 'Escribe la contraseña de tu cuenta.'; return; }
+      const rec = lockFor(email);
+      if (rec.until && Date.now() < rec.until) { err.textContent = `⛔ Demasiados intentos fallidos. Vuelve a intentar en ${leftTime(rec.until)}.`; return; }
+      btn.disabled = true; err.textContent = '';
+      try {
+        const bad = await nickCheck(nick);
+        if (bad) { showNickErr(err, input, bad); btn.disabled = false; return; }
+        // Confirma que es el dueño de la cuenta: vuelve a iniciar sesión con su contraseña
+        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+        if (error) {
+          if (error.message !== 'Invalid login credentials') throw error;
+          const fails = (rec.fails || 0) + 1;
+          if (fails >= MAX_TRIES) {
+            setLock(email, { fails: 0, until: Date.now() + LOCK_MS });
+            err.textContent = `⛔ Superaste los ${MAX_TRIES} intentos. Cuenta bloqueada por ${Math.round(LOCK_MS / 60000)} min.`;
+          } else {
+            setLock(email, { fails, until: 0 });
+            const left = MAX_TRIES - fails;
+            err.textContent = `Contraseña incorrecta. Te queda${left === 1 ? '' : 'n'} ${left} intento${left === 1 ? '' : 's'}.`;
+          }
+          btn.disabled = false; return;
+        }
+        setLock(email, null);
+        confirmNick(nick);
+      } catch (ex) { err.textContent = tr(ex); btn.disabled = false; }
+    };
+  }
+
+  function confirmNick(nick) {
+    const m = centerBox(`<div style="font-size:13px;color:var(--g)">✅ Contraseña verificada</div>
+      <h4 style="margin:10px 0 8px;font-size:17px">¿Seguro que quieres cambiar tu nickname?</h4>
+      <div>De <b>@${esc(PROF.nickname)}</b> a <b>@${esc(nick)}</b></div>
+      <div style="margin-top:10px"><b style="color:var(--red)">Este cambio solo se puede hacer una vez.</b> Después no podrás volver a cambiar tu nickname.</div>
+      <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);margin-top:8px"></div>
+      <button class="btn" data-yes>Sí, cambiar mi nickname</button>
+      <button class="btn dark" data-no>Cancelar</button>`);
+    const close = () => m.remove();
+    m.querySelector('[data-no]').onclick = () => { close(); document.getElementById('meBtn').click(); };
+    m.querySelector('[data-yes]').onclick = async (e) => {
+      e.target.disabled = true;
+      const { error } = await sb.from('profiles').update({ nickname: nick }).eq('id', ME.id);
+      if (error) { m.querySelector('.err').textContent = tr(error); e.target.disabled = false; return; }
+      PROF.nickname = nick; PROF.nickname_changes = (PROF.nickname_changes || 0) + 1;
+      close();
+      refreshRank(true);
+      document.getElementById('meBtn').click();
+      toast(`${ic('check', 16)} Ahora eres @${esc(nick)}`);
+    };
+  }
 
   /* ---------- arranque ---------- */
   view('loading');

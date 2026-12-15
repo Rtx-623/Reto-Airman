@@ -198,7 +198,7 @@ async function fetchAll(table, select, build = q => q) {
 async function load() {
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
   const [users, prog, attempts, questions, ann] = await Promise.all([
-    fetchAll('profiles', 'id,email,full_name,city,role,created_at', q => q.order('created_at', { ascending: false })),
+    fetchAll('profiles', 'id,email,full_name,nickname,city,role,created_at', q => q.order('created_at', { ascending: false })),
     fetchAll('progress', 'user_id,points,answered,correct,updated_at'),
     fetchAll('attempts', 'user_id,kind,subject,correct,total,created_at', q => q.gte('created_at', since).order('created_at', { ascending: false })),
     fetchAll('questions', '*', q => q.order('id', { ascending: false })),
@@ -304,13 +304,13 @@ function postulantes() {
     <div class="card" style="padding:6px 8px;overflow-x:auto"><table id="tb"></table></div>`;
   const draw = () => {
     const q = PS.q.toLowerCase(), wk = Date.now() - 7 * 864e5;
-    let rows = DATA.users.filter(u => (!PS.role || u.role === PS.role) && (`${u.full_name} ${u.email} ${u.city}`).toLowerCase().includes(q)
+    let rows = DATA.users.filter(u => (!PS.role || u.role === PS.role) && (`${u.full_name} ${u.nickname || ''} ${u.email} ${u.city}`).toLowerCase().includes(q)
       && (!PS.act || (PS.act === 'on' ? u.updated_at && new Date(u.updated_at) > wk : !u.updated_at || new Date(u.updated_at) <= wk)));
     const S = { recent: (a, b) => new Date(b.created_at) - new Date(a.created_at), points: (a, b) => (b.points || 0) - (a.points || 0),
       acc: (a, b) => acc(b.correct, b.answered) - acc(a.correct, a.answered), low: (a, b) => acc(a.correct, a.answered) - acc(b.correct, b.answered), name: (a, b) => a.full_name.localeCompare(b.full_name) };
     rows.sort(S[PS.sort]);
     $('#tb').innerHTML = `<tr><th>Nombre</th><th class="hide-sm">Correo</th><th class="hide-sm">Ciudad</th><th>Rol</th><th>Rango</th><th>Resueltas</th><th>Acierto</th><th>Puntos</th><th class="hide-sm">Última actividad</th></tr>` +
-      (rows.length ? rows.map(u => `<tr class="click" data-u="${u.id}"><td><b>${esc(u.full_name)}</b></td><td class="mut hide-sm">${esc(u.email)}</td><td class="hide-sm">${esc(u.city || '—')}</td>
+      (rows.length ? rows.map(u => `<tr class="click" data-u="${u.id}"><td><b>${esc(u.full_name)}</b><div class="mut" style="font-size:11.5px">@${esc(u.nickname || '—')}</div></td><td class="mut hide-sm">${esc(u.email)}</td><td class="hide-sm">${esc(u.city || '—')}</td>
         <td>${isAdmin() && u.id !== ME.id ? `<select class="in sm" data-role="${u.id}">${['postulante', 'docente', 'admin'].map(r => `<option ${u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>` : `<span class="chip ${u.role === 'postulante' ? 'off' : ''}">${u.role}</span>`}</td>
         <td><span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">${insignia(rankIndex(u.points||0),22)}<b style="color:${rankOf(u.points||0).color};font-size:12.5px">${rankOf(u.points||0).name}</b></span></td><td>${num(u.answered)}</td><td><span class="chip ${!u.answered ? 'off' : acc(u.correct, u.answered) < 50 ? 'bad' : acc(u.correct, u.answered) < 70 ? 'warn' : ''}">${acc(u.correct, u.answered)}%</span></td><td><b>${num(u.points)}</b></td><td class="mut hide-sm">${fmtDate(u.updated_at)}</td></tr>`).join('')
       : `<tr><td colspan="9" class="empty">Sin resultados</td></tr>`);
@@ -327,8 +327,8 @@ function postulantes() {
   $('#rf').onchange = e => { PS.role = e.target.value; draw(); };
   $('#af').onchange = e => { PS.act = e.target.value; draw(); };
   $('#sf').onchange = e => { PS.sort = e.target.value; draw(); };
-  $('#csv').onclick = () => download('postulantes.csv', csv([['nombre', 'correo', 'ciudad', 'rol', 'resueltas', 'acierto', 'puntos', 'registro', 'ultima_actividad']]
-    .concat(DATA.users.map(u => [u.full_name, u.email, u.city, u.role, u.answered || 0, acc(u.correct, u.answered) + '%', u.points || 0, u.created_at, u.updated_at || '']))));
+  $('#csv').onclick = () => download('postulantes.csv', csv([['nombre', 'nickname', 'correo', 'ciudad', 'rol', 'resueltas', 'acierto', 'puntos', 'registro', 'ultima_actividad']]
+    .concat(DATA.users.map(u => [u.full_name, u.nickname || '', u.email, u.city, u.role, u.answered || 0, acc(u.correct, u.answered) + '%', u.points || 0, u.created_at, u.updated_at || '']))));
   draw();
 }
 async function userDetail(id) {
