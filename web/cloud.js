@@ -309,6 +309,7 @@
       ov.classList.add('out');
       render(S.tab);
       save();
+      window.BAT && BAT.init(sb, user.id);
       if (!cloud || !Object.keys(cloud).length) toast(`${ic('target', 16)} ¡Bienvenido, ${esc(short(PROF.full_name))}!`);
     } catch (ex) {
       ME = null; view('login', tr(ex));

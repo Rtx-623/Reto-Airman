@@ -43,6 +43,10 @@ set role authenticated;
 select pg_temp.raises('select * from public.activities', 'permission denied', 'un postulante no puede leer la tabla de entrenamientos');
 select pg_temp.raises('select * from public.friendships', 'permission denied', 'ni la de amistades');
 
+-- ---------- Las funciones internas no se pueden llamar ----------
+select pg_temp.raises('select public.bat_best_of(' || quote_literal(:C) || '::uuid, ''run'')', 'permission denied', 'nadie puede leer la marca de un desconocido con bat_best_of');
+select pg_temp.raises('select public.bat_is_friend(' || quote_literal(:A) || '::uuid, ' || quote_literal(:B) || '::uuid)', 'permission denied', 'ni espiar amistades ajenas con bat_is_friend');
+
 -- ---------- Sin sesión no se puede ----------
 select pg_temp.raises('select public.bat_feed()', 'Inicia sesión', 'sin sesión: bat_feed pide iniciar sesión');
 

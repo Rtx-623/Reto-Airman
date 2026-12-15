@@ -811,6 +811,7 @@ function rComp(){
     <div class="btnrow"><button class="btn" data-act="combat">${ic('play',16)} Entrar al combate</button><button class="go" data-act="combat">${ic('chev')}</button></div>
   </div>
   </div>
+  ${window.BAT?BAT.panel():''}
   <div class="grp">
   ${sec('Tu posición','chart')}
   <div class="grid2">
@@ -983,7 +984,8 @@ function startWorkout(){
       $('#shBody').innerHTML=`<div class="result">${ring(100,100,ic('check',48,2.6),150,9)}<h2>¡Entrenamiento completado!</h2><p class="mut">${W.titulo} · 42 min</p>
         <div class="kpis"><div class="kpi"><b class="green">${S.body?fzaTxt():'42'}</b><small>${S.body?'kcal':'Minutos'}</small></div><div class="kpi"><b>${weekMinutes().filter(x=>x).length}</b><small>Días activos</small></div><div class="kpi"><b>${S.plan.done.filter(x=>x).length}/16</b><small>Plan</small></div></div>
         <button class="btn" id="rClose">Volver al escuadrón</button></div>`;
-      setTimeout(()=>animateIn($('#shBody')),60);confetti();$('#rClose').onclick=closeSheet};
+      setTimeout(()=>animateIn($('#shBody')),60);confetti();$('#rClose').onclick=closeSheet;
+      window.BAT&&BAT.offer({kind:'workout',title:W.titulo,minutes:42})};
   };
   const startRest=()=>{clearT();rest=60;timers.push(setInterval(()=>{rest--;const r=$('#rT');if(r){r.textContent=rest+'s';r.classList.toggle('warn',rest<=5)}if(rest<=0){clearT();buzz([60,40,60]);toast(`${ic('bolt',16)} ¡A la siguiente serie!`);draw()}},1000))};
   draw();
@@ -1024,7 +1026,8 @@ function startFit(k){
       const best=S.fit[k];if(!best||score>best.s)S.fit[k]={v:fmtMs(el,true),s:score};
       const fullRun=k==='run'&&laps.length>=t.laps;
       if(fullRun)S.runs.push({d:new Date().toISOString(),km:2.4,sec:Math.round(s)});
-      save();window.logFit&&window.logFit(k,fmtMs(el,true),score);fitResult(k,fmtMs(el,true),score,fullRun?Math.round(s):null)};
+      save();window.logFit&&window.logFit(k,fmtMs(el,true),score);fitResult(k,fmtMs(el,true),score,fullRun?Math.round(s):null);
+      window.BAT&&BAT.offer({kind:'test',test:k,value_num:Math.round(s*100)/100,score,...(fullRun?{km:2.4,seconds:Math.round(s)}:{})})};
     draw();
   }else{
     let n=0,left=t.dur||0,running=false,started=false;
@@ -1039,7 +1042,8 @@ function startFit(k){
       $('#endB')&&($('#endB').onclick=()=>{clearT();running=false;end()});
     };
     const end=()=>{const target=k==='barras'?12:k==='abd'?50:45;const score=Math.round(clamp(n/target*100));const best=S.fit[k];
-      if(!best||score>best.s)S.fit[k]={v:`${n} reps`,s:score};save();window.logFit&&window.logFit(k,`${n} reps`,score);fitResult(k,`${n} reps`,score)};
+      if(!best||score>best.s)S.fit[k]={v:`${n} reps`,s:score};save();window.logFit&&window.logFit(k,`${n} reps`,score);fitResult(k,`${n} reps`,score);
+      if(n>0&&window.BAT)BAT.offer({kind:'test',test:k,value_num:n,score})};
     draw();
   }
 }
@@ -1079,11 +1083,12 @@ function shareRun(pre={}){
     if(!(km>0)||!(sec>0))return toast('Ingresa la distancia y el tiempo');
     if(km>200)return toast('Revisa la distancia');
     if(sec/km<120)return toast('Revisa los datos: ese ritmo es demasiado rápido');
-    const photo=f.photo.files[0]||null;
+    const photo=f.photo.files[0]||null,first=!pre.saved;
     if(!pre.saved){S.runs.push({d:new Date().toISOString(),km,sec});save();pre.saved=true}
     $('#shBody').innerHTML='<div style="width:34px;height:34px;margin:60px auto;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--g);animation:spin 1s linear infinite"></div><p class="mut" style="text-align:center">Creando tu imagen…</p>';
     try{const out=await makeStory({km,sec,photo});storyView(out,{km,sec})}
     catch(err){console.error(err);toast('No se pudo crear la imagen');shareRun({km,sec,saved:true})}
+    if(first&&window.BAT)BAT.offer({kind:'run',title:'Carrera libre',km,seconds:sec});
   };
 }
 function storyView({blob,url},{km,sec}){
@@ -1189,6 +1194,7 @@ function confetti(){const ph=$('#phone'),cols=['#42b4fa','#a9ddfd','#ffd166','#f
 if($('#resetBtn'))$('#resetBtn').onclick=()=>{if(!confirm('¿Borrar el progreso guardado en este dispositivo?'))return;localStorage.removeItem(KEY);S=defaults();rollover();render('radar');toast('Progreso reiniciado')};
 render(S.tab);
 </script>
+<script src="batallon.js"></script>
 <script src="cloud.js"></script>
 </body>
 </html>

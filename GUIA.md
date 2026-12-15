@@ -29,9 +29,12 @@
 3. Pulsa **Run**. Debe decir *Success. No rows returned*.
 4. Repite con `supabase/02_admin_v2.sql` (5 alternativas, dificultad y avisos).
 5. Repite con `supabase/03_nickname.sql` (nickname público: el ranking muestra solo el nickname, nunca el nombre ni el correo).
-6. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`.
+6. Repite con `supabase/04_batallon.sql` (Mi Batallón: amigos, muro con ¡Arriba! y retos). Supabase avisará de "operaciones destructivas": es normal, confirma.
+7. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`, `friendships`, `activities`, `kudos`, `challenges`.
 
-> En tu proyecto AIRMAN EOFAP `schema.sql` y `02_admin_v2.sql` ya están ejecutados. **Falta ejecutar `03_nickname.sql`** antes de publicar la versión con nickname.
+> En tu proyecto AIRMAN EOFAP ya están ejecutados `schema.sql`, `02_admin_v2.sql` y `03_nickname.sql`. **Falta ejecutar `04_batallon.sql`** antes de publicar la versión con Mi Batallón. (Si la app se publica antes, Mi Batallón simplemente no aparece; nada se rompe.)
+>
+> Para probar los scripts SQL sin tocar Supabase: `tests/sql/run.sh` los corre en un PostgreSQL local.
 
 ## Paso 3 · Configurar los enlaces de inicio de sesión
 Menú → **Authentication** → **URL Configuration**:

@@ -516,13 +516,14 @@ returns void language sql volatile security definer set search_path = '' as $$
 $$;
 
 -- ---------- 7. PERMISOS -------------------------------------------------
--- Solo usuarios con sesión pueden llamar a las funciones públicas.
+-- Supabase deja toda función nueva abierta a anon y authenticated: primero se cierra
+-- todo (también las internas, como bat_best_of) y luego se abren solo las públicas.
 do $$
 declare f text;
 begin
   for f in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and p.proname like 'bat\_%' loop
-    execute format('revoke execute on function %s from public, anon', f);
+    execute format('revoke execute on function %s from public, anon, authenticated', f);
   end loop;
 end $$;
 
