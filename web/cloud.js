@@ -365,6 +365,7 @@
       btn.hidden = false; btn.textContent = (PROF.full_name || 'C').trim()[0].toUpperCase();
       history.replaceState(null, '', location.pathname); // limpia tokens de la URL
       ov.classList.add('out');
+      window.BAT && BAT.init(sb, user.id);
       render(S.tab);
       save();
       if (!cloud || !Object.keys(cloud).length) toast(`${ic('target', 16)} ¡Bienvenido, ${esc(short(PROF.full_name))}!`);

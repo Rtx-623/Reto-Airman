@@ -300,6 +300,7 @@ function runSession(i) {
         <div class="kpis" style="${S.body ? '' : 'grid-template-columns:1fr 1fr'}"><div class="kpi"><b>${fmtTime(sec)}</b><small>Tiempo</small></div><div class="kpi"><b>${paceOf(km, sec)}</b><small>Ritmo /km</small></div>${S.body ? `<div class="kpi"><b>≈${kcalRun(S.body.kg, km)}</b><small>kcal</small></div>` : ''}</div>
         <button class="btn igbtn" id="ig2" style="margin-bottom:10px">${ic('camera', 16)} Compartir en Instagram</button><button class="btn dark" id="c2">Ver mi plan</button></div>`;
       setTimeout(() => animateIn($('#shBody')), 60); confetti();
+      window.BAT && BAT.offer({ kind: 'run', title: 'Plan de carrera', km, seconds: sec });
       $('#ig2').onclick = () => shareRun({ km, sec, saved: true }); $('#c2').onclick = showRunPlan;
     });
   };
