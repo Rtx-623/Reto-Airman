@@ -550,11 +550,42 @@ const FIT = {
   flex:{n:'Flexiones',i:'dumbbell',d:'60 segundos',type:'counter',dur:60},
   nat:{n:'Natación 50 m',i:'wave',d:'Meta: menos de 45 s',type:'stopwatch'}
 };
-const WORKOUT = [
-  ['Calentamiento articular','5 min'],['Flexiones de pecho','4 × 12'],['Dominadas asistidas','4 × 6'],['Fondos en banco','3 × 12'],
-  ['Press militar con mancuernas','4 × 10'],['Remo con mancuerna','4 × 10'],['Plancha frontal','3 × 45 s'],['Estiramiento final','5 min']
+/* Entrenamiento de fuerza: 4 días que rotan, y que se adaptan a la categoría
+   de IMC y la edad del postulante (datos de "Tu cuerpo y nutrición").
+   Cada ejercicio: [nombre, tipo]; las repeticiones salen de repsFor() según el nivel. */
+const WK_DAYS=[
+  ['Tren superior',[['Calentamiento articular','cal'],['Flexiones de pecho','push'],['Dominadas asistidas','pull'],['Fondos en banco','push'],['Press militar con mancuernas','str'],['Remo con mancuerna','str'],['Plancha frontal','iso'],['Estiramiento final','cal']]],
+  ['Tren inferior',[['Calentamiento articular','cal'],['Sentadillas','leg'],['Zancadas','leg'],['Peso muerto rumano con mancuerna','str'],['Elevación de talones','str'],['Puente de glúteo','iso'],['Sentadilla isométrica','iso'],['Estiramiento final','cal']]],
+  ['Resistencia',[['Calentamiento articular','cal'],['Trote o caminata rápida','cardio'],['Burpees','impact'],['Jumping jacks','impact'],['Escaladores','impact'],['Sentadilla con salto','impact'],['Plancha frontal','iso'],['Vuelta a la calma','cal']]],
+  ['Core + movilidad',[['Calentamiento articular','cal'],['Plancha frontal','iso'],['Plancha lateral','iso'],['Abdominales','core'],['Elevación de piernas','core'],['Bird-dog','iso'],['Movilidad de cadera','cal'],['Estiramiento final','cal']]]
 ];
-const PLAN_DAYS=['Tren superior','Tren inferior','Resistencia','Core + movilidad'];
+const PLAN_DAYS=WK_DAYS.map(d=>d[0]);
+/* nivel según los datos del cuerpo: joven (<18), suave (obesidad), mixto (sobrepeso), fuerza (resto) */
+function tierFor(b){
+  if(!b||!b.kg||!b.cm) return 'fuerza';
+  if(b.age<18) return 'joven';
+  const v=imcOf(b.kg,b.cm);
+  return v>=30?'suave':v>=25?'mixto':'fuerza';
+}
+const REPS={
+  push:{fuerza:'4 × 12',mixto:'3 × 12',suave:'3 × 8 (apoyado si hace falta)',joven:'3 × 10'},
+  pull:{fuerza:'4 × 6',mixto:'3 × 6',suave:'3 × 5 asistidas',joven:'3 × 5'},
+  str:{fuerza:'4 × 10',mixto:'3 × 12',suave:'2 × 12 liviano',joven:'3 × 10 liviano'},
+  leg:{fuerza:'4 × 15',mixto:'3 × 15',suave:'3 × 10 a tu ritmo',joven:'3 × 12'},
+  iso:{fuerza:'3 × 45 s',mixto:'3 × 40 s',suave:'3 × 20 s',joven:'3 × 30 s'},
+  core:{fuerza:'4 × 20',mixto:'3 × 20',suave:'3 × 12',joven:'3 × 15'},
+  cardio:{fuerza:'8 min',mixto:'10 min',suave:'10 min caminata',joven:'8 min'},
+  impact:{fuerza:'4 × 12',mixto:'3 × 12',suave:'',joven:'3 × 10'}
+};
+/* para obesidad, los ejercicios de impacto se cambian por versiones de bajo impacto */
+const LOW_IMPACT={'Burpees':['Sentadilla a banco, sin salto','3 × 10'],'Jumping jacks':['Marcha en el sitio','2 min'],'Escaladores':['Escaladores lentos','3 × 20 s'],'Sentadilla con salto':['Sentadilla a tu ritmo','3 × 10']};
+const repsFor=(t,tier)=>t==='cal'?'5 min':((REPS[t]&&REPS[t][tier])||'3 × 12');
+function workoutFor(b){
+  const nx=S.plan.done.findIndex(x=>!x), dayIdx=(nx<0?0:nx)%4, [titulo,base]=WK_DAYS[dayIdx], tier=tierFor(b);
+  const ex=base.map(([n,t])=>(tier==='suave'&&t==='impact'&&LOW_IMPACT[n])?LOW_IMPACT[n]:[n,repsFor(t,tier)]);
+  const aviso=tier==='suave'?'Hazlo a tu ritmo y sin dolor. Si sientes mareo o falta de aire, detente. Pasa por un control médico antes de subir la intensidad.':tier==='joven'?'Prioriza la técnica antes que el peso. Estás creciendo: nada de cargas pesadas.':'';
+  return {titulo,ex,tier,aviso};
+}
 /* =================== ESTADO · solo datos reales del postulante =================== */
 let KEY='radar-eofap-v2';
 const SUBJ_KEYS=Object.keys(SUBJ);
@@ -699,7 +730,7 @@ function rFit(){
   const perf=prev?`${cur>=prev?'+':''}${Math.round((cur-prev)/prev*100)}%`:`${cur} min`;
   const perfTxt=prev?'vs. semana<br>pasada':'entrenados<br>esta semana';
   const rec=recovery(),segN=Math.round(rec/100*6);
-  const planIdx=S.plan.done.findIndex(x=>!x);const pw=planIdx<0?4:Math.floor(planIdx/4)+1;
+  const planIdx=S.plan.done.findIndex(x=>!x);const pw=planIdx<0?4:Math.floor(planIdx/4)+1;const wk=workoutFor(S.body);
   return `
   <div class="grp">
   ${sec('Hoy','target')}
@@ -708,11 +739,11 @@ function rFit(){
     <div style="position:relative">
       <span class="chip solid">Hoy</span>
       <div class="row" style="margin-top:12px"><div class="ico round" style="width:50px;height:50px">${ic('dumbbell',24,2.2)}</div>
-        <div><h3 style="font-size:21px">Entrenamiento</h3><div class="mut" style="font-size:13.5px;color:#cfdbe3">Fuerza – Tren superior</div></div></div>
+        <div><h3 style="font-size:21px">Entrenamiento</h3><div class="mut" style="font-size:13.5px;color:#cfdbe3">${wk.titulo}${S.body?` · ${{fuerza:'Fuerza',mixto:'Mixto',suave:'Bajo impacto',joven:'Técnica'}[wk.tier]}`:''}</div></div></div>
       <div class="tstats">
         <div>${ic('clock',18)}<span><b>42 min</b><small>Duración</small></span></div>
         ${S.body?`<div>${ic('fire',18)}<span><b>${fzaTxt()} kcal</b><small>Según tu peso</small></span></div>`:''}
-        <div><span class="green">${ic('chart',18,2.4)}</span><span><b>${wd?`${wd}/`:''}8</b><small>Ejercicios</small></span></div>
+        <div><span class="green">${ic('chart',18,2.4)}</span><span><b>${wd?`${wd}/`:''}${wk.ex.length}</b><small>Ejercicios</small></span></div>
       </div>
       <div class="btnrow"><button class="btn" data-act="workout">${ic(doneToday?'check':'play',16)} ${doneToday?'Entrenamiento de hoy listo':wd?'Continuar entrenamiento':'Ver entrenamiento'}</button><button class="go" data-act="workout">${ic('chev')}</button></div>
     </div>
@@ -933,12 +964,15 @@ function startQuiz(cfg){
 /* =================== WORKOUT =================== */
 function startWorkout(){
   clearT();let rest=0;
-  openSheet(head('dumbbell','Fuerza – Tren superior',`42 min${S.body?` · ${fzaTxt()} kcal`:''} · 8 ejercicios`),'');
-  const draw=()=>{const d=S.wDone.length,all=d>=WORKOUT.length;
+  const W=workoutFor(S.body),EX=W.ex,NIV={fuerza:'Fuerza',mixto:'Mixto · sobrepeso',suave:'Bajo impacto',joven:'Técnica'}[W.tier];
+  openSheet(head('dumbbell',W.titulo,`42 min${S.body?` · ${fzaTxt()} kcal`:''} · ${EX.length} ejercicios`),'');
+  const draw=()=>{const d=S.wDone.length,all=d>=EX.length;
     $('#shBody').innerHTML=`
-      <div class="row between" style="margin-bottom:8px"><span class="lbl">Progreso</span><span class="mut"><b style="color:var(--text)">${d}</b> / ${WORKOUT.length}</span></div>
-      <div class="bar" style="margin-bottom:16px"><i data-w="${d/WORKOUT.length*100}"></i></div>
-      ${WORKOUT.map(([n,r],i)=>`<div class="card tap ex ${S.wDone.includes(i)?'done':''}" data-ex="${i}"><span class="n">${i+1}</span><div style="flex:1"><h4>${n}</h4><div class="mut">${r}</div></div><span class="cb">${ic('check',16,3)}</span></div>`).join('')}
+      <div class="row between" style="margin-bottom:10px;align-items:center"><span class="chip">${NIV}</span>${S.body?'':`<span class="mut" style="font-size:12px">Pon tus datos en Tu cuerpo para ajustarlo</span>`}</div>
+      ${W.aviso?`<p style="font-size:13px;line-height:1.5;color:var(--amber);margin:0 0 12px">${W.aviso}</p>`:''}
+      <div class="row between" style="margin-bottom:8px"><span class="lbl">Progreso</span><span class="mut"><b style="color:var(--text)">${d}</b> / ${EX.length}</span></div>
+      <div class="bar" style="margin-bottom:16px"><i data-w="${d/EX.length*100}"></i></div>
+      ${EX.map(([n,r],i)=>`<div class="card tap ex ${S.wDone.includes(i)?'done':''}" data-ex="${i}"><span class="n">${i+1}</span><div style="flex:1"><h4>${n}</h4><div class="mut">${r}</div></div><span class="cb">${ic('check',16,3)}</span></div>`).join('')}
       <div class="rest">${rest>0?`<div class="card glow row" style="margin:0 0 10px"><div class="ico sm">${ic('clock',18)}</div><div style="flex:1"><h4>Descanso</h4><div class="mut">Respira y prepárate</div></div><span class="timer" id="rT">${rest}s</span><button class="btn dark" style="width:auto;height:36px;padding:0 12px;font-size:13px" id="skip">Saltar</button></div>`:''}
       <button class="btn" id="finW" ${all?'':'disabled'}>${ic('flag',16)} Finalizar entrenamiento</button></div>`;
     requestAnimationFrame(()=>animateIn($('#shBody')));
@@ -946,7 +980,7 @@ function startWorkout(){
       if(k>=0)S.wDone.splice(k,1);else{S.wDone.push(i);buzz(15);startRest()}save();draw()});
     $('#skip')&&($('#skip').onclick=()=>{rest=0;clearT();draw()});
     $('#finW').onclick=()=>{clearT();S.wlog.push({d:new Date().toISOString(),min:42});const nx=S.plan.done.findIndex(x=>!x);if(nx>=0)S.plan.done[nx]=1;save();
-      $('#shBody').innerHTML=`<div class="result">${ring(100,100,ic('check',48,2.6),150,9)}<h2>¡Entrenamiento completado!</h2><p class="mut">Fuerza – Tren superior · 42 min</p>
+      $('#shBody').innerHTML=`<div class="result">${ring(100,100,ic('check',48,2.6),150,9)}<h2>¡Entrenamiento completado!</h2><p class="mut">${W.titulo} · 42 min</p>
         <div class="kpis"><div class="kpi"><b class="green">${S.body?fzaTxt():'42'}</b><small>${S.body?'kcal':'Minutos'}</small></div><div class="kpi"><b>${weekMinutes().filter(x=>x).length}</b><small>Días activos</small></div><div class="kpi"><b>${S.plan.done.filter(x=>x).length}/16</b><small>Plan</small></div></div>
         <button class="btn" id="rClose">Volver al escuadrón</button></div>`;
       setTimeout(()=>animateIn($('#shBody')),60);confetti();$('#rClose').onclick=closeSheet};
