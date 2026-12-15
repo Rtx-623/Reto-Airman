@@ -128,13 +128,69 @@
     if (n.getDate() < b.getDate()) m--;   // aún no cumple el mes en curso
     return m;
   };
+
+  /* ---------- portón de edad: 14 años a 21 años 11 meses, para TODOS los que entran ---------- */
+  let gateBlocked = false;
+  const edadOk = (bd) => { const m = edadMeses(bd); return m !== null && m >= MIN_MESES && m <= MAX_MESES; };
+
+  // Resuelve true si el postulante puede entrar. Si falta la fecha (p. ej. cuentas de Google)
+  // la pide antes de entrar; si la fecha guardada no cumple la regla, niega el acceso.
+  function ageGate(user) {
+    const bd = user.user_metadata && user.user_metadata.birthdate;
+    if (bd) {
+      if (edadOk(bd)) return Promise.resolve(true);
+      blockAccess('La edad para participar es de 14 a 21 años 11 meses, y tu cuenta no cumple ese requisito.');
+      return Promise.resolve(false);
+    }
+    return new Promise((resolve) => askBirth(resolve));
+  }
+
+  // Niega el acceso: mensaje + cierre de sesión (no puede usar la app).
+  function blockAccess(msg) {
+    ME = null; gateBlocked = true;
+    sb.auth.signOut();
+    ov.classList.remove('out');
+    ov.innerHTML = AUTH_TOP + `<div class="ok" style="color:var(--red)">⛔ ${esc(msg)}</div>
+      <button class="btn dark" style="margin-top:16px" id="back">Volver al inicio</button>` + AUTH_FOOT;
+    ov.querySelector('#back').onclick = () => location.reload();
+  }
+
+  // Pide la fecha de nacimiento (usuarios sin fecha, p. ej. de Google) antes de entrar.
+  function askBirth(resolve) {
+    ov.classList.remove('out');
+    ov.innerHTML = AUTH_TOP + `<form novalidate>
+        <p class="ok" style="margin-bottom:12px">Para participar en AIRMAN necesitamos tu fecha de nacimiento.</p>
+        <label>Fecha de nacimiento<input name="birth" type="date" required max="${hoyISO()}"></label>
+        <div class="err"></div>
+        <button class="btn" type="submit">Continuar</button>
+        <div class="links"><span></span><a id="gateOut">Cerrar sesión</a></div></form>` + AUTH_FOOT;
+    const form = ov.querySelector('form'), err = form.querySelector('.err'), btn = form.querySelector('[type=submit]');
+    ov.querySelector('#gateOut').onclick = () => sb.auth.signOut();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!form.checkValidity()) { err.textContent = 'Ingresa tu fecha de nacimiento.'; return; }
+      const bd = new FormData(form).get('birth'), m = edadMeses(bd);
+      if (m === null) { err.textContent = 'Ingresa una fecha de nacimiento válida.'; return; }
+      if (m < MIN_MESES) { err.textContent = 'Debes tener al menos 14 años para participar.'; return; }
+      if (m > MAX_MESES) { err.textContent = 'La edad máxima para participar es 21 años y 11 meses.'; return; }
+      btn.disabled = true; err.textContent = '';
+      try {
+        const { error } = await sb.auth.updateUser({ data: { birthdate: bd } });
+        if (error) throw error;
+        resolve(true);
+      } catch (ex) { err.textContent = tr(ex); btn.disabled = false; }
+    };
+  }
+
   const google = () => C.google ? `<div class="or">o</div>
       <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#347ca8" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>` : '';
 
+  const AUTH_TOP = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
+  const AUTH_FOOT = `<div class="foot">«Siempre Arriba»</div>`;
+
   function view(v, msg = '') {
     ov.classList.remove('out');
-    const top = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
-    const foot = `<div class="foot">«Siempre Arriba»</div>`;
+    const top = AUTH_TOP, foot = AUTH_FOOT;
     if (v === 'loading') { ov.innerHTML = top + '<div class="spin"></div>'; return; }
     if (v === 'check') {
       ov.innerHTML = top + `<div class="ok">📩 Te enviamos un correo a <b>${esc(msg)}</b>.<br>Ábrelo y toca el enlace para activar tu cuenta. Luego vuelve aquí e ingresa.</div>
@@ -285,6 +341,8 @@
     entering = true;
     view('loading');
     try {
+      // portón de edad: debe cumplir 14 a 21 años 11 meses antes de cargar nada
+      if (!(await ageGate(user))) { entering = false; return; }
       ME = user;
       KEY = 'radar-eofap-v2:' + user.id;
       const [p, g] = await Promise.all([
@@ -439,6 +497,6 @@
     if (inRecovery) { if (session) { ME = null; view('newpass'); } return; }
     if (session?.user && (ev === 'SIGNED_IN' || ev === 'INITIAL_SESSION')) setTimeout(() => enter(session.user), 0);
     if (ev === 'INITIAL_SESSION' && !session) view('login');
-    if (ev === 'SIGNED_OUT') { ME = null; view('login'); }
+    if (ev === 'SIGNED_OUT') { ME = null; entering = false; if (gateBlocked) { gateBlocked = false; return; } view('login'); }
   });
 })();
