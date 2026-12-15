@@ -10,7 +10,7 @@
   'use strict';
 
   let sb = null, uid = null, on = false, loading = null, timer = null;
-  let view = 'muro', target = null, pick = { kind: 'marca', test: null, metric: 'km', goal: 10, span: 'week' };
+  let view = null, seenBusy = false, failed = false, target = null, pick = { kind: 'marca', test: null, metric: 'km', goal: 10, span: 'week' };
   let bests = {}, found = null, confirmDel = null;
   const D = { friends: [], requests: [], feed: [], podium: [], challenges: [], medals: [], news: [] };
 
@@ -84,10 +84,10 @@
           rpc('bat_challenges'), rpc('bat_medals'), rpc('bat_news')
         ]);
         Object.assign(D, { friends, requests, feed, podium, challenges, medals, news });
-        on = true;
+        on = true; failed = false;
       } catch (x) {
         // Base sin 04_batallon.sql o sin conexión: Mi Batallón se oculta sin romper nada
-        if (!on) console.info('Mi Batallón no disponible:', x?.message);
+        if (!on) { failed = true; console.info('Mi Batallón no disponible:', x?.message); }
         if (x?.code === 'PGRST202') clearInterval(timer);   // falta 04_batallon.sql: deja de preguntar
       } finally { loading = null; }
       paint();
@@ -97,41 +97,47 @@
   const unseen = () => D.news.filter((n) => n.is_new).length;
   const medalsN = () => D.medals.reduce((a, m) => a + m.n, 0);
 
-  /* ---------- panel en Competencia ---------- */
-  function panel() {
-    if (!on) return '<div id="batPanel"></div>';
+  /* ---------- pestaña «Batallón» ---------- */
+  // Parte de arriba: amigos, reto en curso y podio. Debajo: Muro · Amigos · Retos.
+  function top() {
     const today = limaDay(new Date());
     const meToday = D.feed.some((a) => a.is_me && limaDay(a.created_at) === today);
-    const n = unseen();
     const strip = [{ nickname: 'Tú', me: 1, t: meToday }, ...D.friends.map((f) => ({ nickname: f.nickname, t: f.trained_today }))]
-      .map((f) => `<button class="bst" data-bat="${f.me ? 'open:muro' : 'open:amigos'}"><div class="bring ${f.t ? 'on' : ''}">${av(f.nickname, 46)}</div><span>${f.me ? 'Tú' : '@' + e(f.nickname)}</span></button>`).join('')
-      + `<button class="bst" data-bat="open:amigos"><div class="bring add">+</div><span>Agregar</span></button>`;
+      .map((f) => `<button class="bst" data-bat="${f.me ? 'tab:muro' : 'tab:amigos'}"><div class="bring ${f.t ? 'on' : ''}">${av(f.nickname, 46)}</div><span>${f.me ? 'Tú' : '@' + e(f.nickname)}</span></button>`).join('')
+      + `<button class="bst" data-bat="tab:amigos"><div class="bring add">+</div><span>Agregar</span></button>`;
 
     const live = D.challenges.filter((c) => c.status === 'accepted' && c.role === 'challenged').sort((a, b) => new Date(a.ends_at) - new Date(b.ends_at))[0];
     const pend = D.challenges.find((c) => c.status === 'pending' && c.role === 'challenged');
-    const reto = live ? `<div class="card glow tap" data-bat="open:retos"><div class="row between"><span class="chip">${ic('fire', 12)} Reto en curso</span><span class="mut" style="font-size:11.5px">${left(live.ends_at)}</span></div>
+    const reto = live ? `<div class="card glow tap" data-bat="tab:retos"><div class="row between"><span class="chip">${ic('fire', 12)} Reto en curso</span><span class="mut" style="font-size:11.5px">${left(live.ends_at)}</span></div>
         <div class="row" style="gap:14px;margin-top:12px">${ring(chPct(live), 100, chPct(live) + '%', 64, 5)}<div style="flex:1;min-width:0"><h4>«${chTitle(live)}»</h4><div class="mut" style="margin-top:3px">Reto de @${e(live.other_nickname)} · ${chProg(live)}</div>
         <div class="mut" style="font-size:11.5px;margin-top:5px">Premio: medalla <b style="color:var(--g)">${MEDAL[live.kind][0]}</b></div></div></div></div>`
-      : pend ? `<div class="card glow tap" data-bat="open:retos"><div class="row between"><span class="chip solid">${ic('swords', 12)} Te retaron</span><span class="mut" style="font-size:11.5px">${left(pend.ends_at)}</span></div>
+      : pend ? `<div class="card glow tap" data-bat="tab:retos"><div class="row between"><span class="chip solid">${ic('swords', 12)} Te retaron</span><span class="mut" style="font-size:11.5px">${left(pend.ends_at)}</span></div>
         <h4 style="margin-top:10px">@${e(pend.other_nickname)}: «${chTitle(pend)}»</h4><div class="mut" style="margin-top:3px">Toca para aceptar o rechazar</div></div>`
-      : D.friends.length ? `<div class="card tap" data-bat="open:amigos"><div class="row" style="gap:12px"><div class="ico sm">${ic('swords', 18)}</div><div style="flex:1"><h4>Reta a un amigo</h4><div class="mut">Supera su marca o corre más km esta semana y gana medallas</div></div>${ic('chev', 16)}</div></div>`
-      : `<div class="card glow tap" data-bat="open:amigos"><div class="row" style="gap:12px"><div class="ico sm">${ic('users', 18)}</div><div style="flex:1"><h4>Arma tu batallón</h4><div class="mut">Agrega amigos por su nickname para entrenar juntos, darse ¡Arriba! y retarse</div></div>${ic('chev', 16)}</div></div>`;
+      : D.friends.length ? `<div class="card tap" data-bat="tab:amigos"><div class="row" style="gap:12px"><div class="ico sm">${ic('swords', 18)}</div><div style="flex:1"><h4>Reta a un amigo</h4><div class="mut">Supera su marca o corre más km esta semana y gana medallas</div></div>${ic('chev', 16)}</div></div>`
+      : `<div class="card glow tap" data-bat="tab:amigos"><div class="row" style="gap:12px"><div class="ico sm">${ic('users', 18)}</div><div style="flex:1"><h4>Arma tu batallón</h4><div class="mut">Agrega amigos por su nickname para entrenar juntos, darse ¡Arriba! y retarse</div></div>${ic('chev', 16)}</div></div>`;
 
-    const top = D.podium.filter((p) => p.cnt > 0);
-    const pod = D.friends.length >= 1 && top.length
-      ? `<div class="card"><div class="row between"><div class="row" style="gap:7px"><span style="color:var(--gold);display:flex">${ic('trophy', 16)}</span><h4>Top del batallón</h4></div><span class="mut" style="font-size:11px">esta semana · entrenos publicados</span></div>
-        <div class="bpod">${[1, 0, 2].map((i) => top[i]).map((p, j) => p ? `<div class="bpd p${[2, 1, 3][j]}">${av(p.nickname, 36)}<b>${who(p.nickname, p.is_me)}</b><div class="col"><span>${['🥇', '🥈', '🥉'][[2, 1, 3][j] - 1]}</span>${p.cnt}</div></div>` : '<div></div>').join('')}</div></div>`
+    const tp = D.podium.filter((p) => p.cnt > 0);
+    const pod = D.friends.length >= 1 && tp.length
+      ? `<div class="card"><div class="row" style="gap:8px"><span style="color:var(--gold);display:flex">${ic('trophy', 18)}</span><div><h4>Top del batallón</h4><div class="mut" style="font-size:11px">Esta semana · entrenamientos publicados</div></div></div>
+        <div class="bpod">${[1, 0, 2].map((i) => tp[i]).map((p, j) => p ? `<div class="bpd p${[2, 1, 3][j]}">${av(p.nickname, 36)}<b>${who(p.nickname, p.is_me)}</b><div class="col"><span>${['🥇', '🥈', '🥉'][[2, 1, 3][j] - 1]}</span>${p.cnt}</div></div>` : '<div></div>').join('')}</div></div>`
       : '';
+    return `<div class="bstrip">${strip}</div>${reto}${pod}`;
+  }
 
-    const last = D.feed.filter((a) => !a.is_me).slice(0, 2);
-    const muro = D.friends.length ? `<div class="row between" style="margin:16px 2px 10px"><h4>Lo último del batallón</h4><a class="mut" style="color:var(--g);font-size:12px;cursor:pointer" data-bat="open:muro">Ver muro ›</a></div>
-      ${last.length ? last.map((a) => { const l = actLine(a); return `<div class="card" style="padding:12px 14px"><div class="row" style="gap:10px">${av(a.nickname, 38)}<div style="flex:1;min-width:0"><b>@${e(a.nickname)}</b> <span class="mut" style="font-size:11px">· ${ago(a.created_at)}</span><div style="font-size:13.5px;margin-top:2px">${l.h}</div></div>${kudoBtn(a, true)}</div></div>`; }).join('')
-        : '<div class="card mut" style="text-align:center;font-size:13px;padding:16px">Cuando tus amigos publiquen un entrenamiento, aparecerá aquí.</div>'}` : '';
-
-    return `<div id="batPanel" class="grp">
-      <div class="row between" style="margin:4px 2px 12px"><div class="row" style="gap:10px"><div class="ico round">${ic('users')}</div><div><h3>Mi Batallón</h3><div class="mut">${D.friends.length + 1} miembro${D.friends.length ? 's' : ''} · ${medalsN()} medalla${medalsN() === 1 ? '' : 's'}</div></div></div>
-        <button class="btn ghost bsm" data-bat="open:muro">Ver todo${n ? ` <span class="bbadge">${n}</span>` : ''}</button></div>
-      <div class="bstrip">${strip}</div>${reto}${pod}${muro}</div>`;
+  function screen() {
+    const title = `<div class="row mb ttl" style="margin-top:2px"><div class="ico round">${ic('users')}</div><div><h3>Mi Batallón</h3><div class="mut">${on ? `${D.friends.length + 1} miembro${D.friends.length ? 's' : ''} · ${medalsN()} medalla${medalsN() === 1 ? '' : 's'} · sin chats` : 'Entrena con tus amigos. Sin chats.'}</div></div></div>`;
+    if (!on) {
+      const msg = !sb ? ['Necesitas tu cuenta', 'Inicia sesión para agregar amigos, publicar tus entrenamientos y retarte con tu batallón.']
+        : failed ? ['Muy pronto', 'Mi Batallón se está activando. Vuelve en unos minutos.']
+        : ['Cargando tu batallón…', 'Un momento.'];
+      return `<div class="grp">${title}<div class="card glow" style="text-align:center;padding:26px 18px"><div style="font-size:34px">✈️</div><h4 style="margin:10px 0 6px">${msg[0]}</h4><div class="mut">${msg[1]}</div></div></div>`;
+    }
+    if (!view) view = D.friends.length ? 'muro' : 'amigos';
+    if (unseen() && !seenBusy) {
+      seenBusy = true;
+      rpc('bat_seen').then(() => { D.news.forEach((x) => (x.is_new = false)); paint(); }).catch(() => {}).finally(() => { seenBusy = false; });
+    }
+    return `<div class="grp">${title}<div id="batTop">${top()}</div><div id="batBody" style="margin-top:6px">${body()}</div></div>`;
   }
 
   function kudoBtn(a, small) {
@@ -139,21 +145,21 @@
     return `<button class="bkudo ${a.mine_kudo ? 'on' : ''}" data-bat="kudo:${a.activity_id}">🙌 ${small ? '' : '¡Arriba! · '}<span>${a.kudos}</span></button>`;
   }
 
-  /* ---------- hoja «Ver todo» ---------- */
-  const isOpen = () => document.getElementById('sheet')?.classList.contains('on') && document.getElementById('batSheet');
   function open(tab) {
-    view = tab || 'muro'; found = null; confirmDel = null;
-    openSheet(head('users', 'Mi Batallón', 'Entrena con tus amigos · sin chats'), '<div id="batSheet"></div>');
-    draw();
-    if (unseen()) rpc('bat_seen').then(() => { D.news.forEach((x) => (x.is_new = false)); paint(); }).catch(() => {});
+    view = tab || view; found = null; confirmDel = null;
+    if (document.getElementById('sheet')?.classList.contains('on')) closeSheet();
+    if (S.tab !== 'bat') { render('bat'); document.getElementById('scroll')?.scrollTo({ top: 0 }); } else draw();
   }
-  function draw() {
-    const box = document.getElementById('batSheet');
-    if (!box) return;
+  function body() {
     const dotA = D.requests.length, dotR = D.challenges.some((c) => c.status === 'pending' && c.role === 'challenged');
     const tabs = view === 'retar' ? '' : `<div class="btabs">${[['muro', 'Muro', 0], ['amigos', 'Amigos', dotA], ['retos', 'Retos', dotR]]
       .map(([k, t, d]) => `<button class="${view === k ? 'on' : ''}" data-bat="tab:${k}">${t}${d ? '<i class="bdot"></i>' : ''}</button>`).join('')}</div>`;
-    box.innerHTML = tabs + ({ muro, amigos, retos, retar }[view])();
+    return tabs + ({ muro, amigos, retos, retar }[view])();
+  }
+  function draw() {
+    const box = document.getElementById('batBody');
+    if (!box) return;
+    box.innerHTML = body();
     window.animateIn && animateIn(box);
   }
 
@@ -257,7 +263,7 @@
     };
     switch (k) {
       case 'open': return open(a);
-      case 'tab': view = a; found = null; confirmDel = null; return draw();
+      case 'tab': return open(a);
       case 'kudo': {
         const p = D.feed.find((x) => String(x.activity_id) === a); if (!p) return;
         p.mine_kudo = !p.mine_kudo; p.kudos += p.mine_kudo ? 1 : -1;     // respuesta inmediata
@@ -290,6 +296,7 @@
       case 'cn': return run(() => rpc('bat_challenge_respond', { challenge_id: Number(a), accept: false }), 'Reto rechazado');
       case 'vs':
         target = a; view = 'retar'; bests = {}; pick = { kind: 'marca', test: null, metric: 'km', goal: 10, span: 'week' }; draw();
+        document.getElementById('batBody')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
         await Promise.all(Object.keys(TEST).map(async (t) => {
           try { const v = await rpc('bat_best', { test: t }); bests[t] = v == null ? null : Number(v); } catch (x) { bests[t] = null; }
         }));
@@ -324,11 +331,18 @@
 
   /* ---------- pintar ---------- */
   function paint() {
-    const el = document.getElementById('batPanel');
-    if (el) { el.outerHTML = panel(); const n = document.getElementById('batPanel'); n && window.animateIn && animateIn(n); }
-    if (isOpen()) draw();
-    // punto rojo en el botón de Competencia
-    const i = (window.TABS || (typeof TABS !== 'undefined' ? TABS : [])).findIndex?.((t) => t[0] === 'comp');
+    const scr = document.getElementById('s-bat');
+    if (scr && S.tab === 'bat') {
+      const tp = document.getElementById('batTop');
+      if (!tp) { scr.innerHTML = screen(); window.animateIn && animateIn(scr); }      // se activó recién
+      else {
+        tp.innerHTML = top();
+        // no borrar lo que el postulante está escribiendo en el buscador
+        if (!document.getElementById('batBody')?.contains(document.activeElement)) draw();
+      }
+    }
+    // punto rojo en el botón Batallón
+    const i = (typeof TABS !== 'undefined' ? TABS : []).findIndex((t) => t[0] === 'bat');
     const btn = i >= 0 && document.querySelectorAll('.nav button')[i];
     if (btn) {
       let d = btn.querySelector('.bnav');
@@ -430,6 +444,6 @@
       clearInterval(timer); timer = setInterval(() => { if (!document.hidden) refresh(); }, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
     },
-    panel, open, offer, refresh
+    screen, open, offer, refresh
   };
 })();

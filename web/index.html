@@ -283,11 +283,12 @@ h4{font-size:15px;font-weight:600}
 
 .nav{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));height:76px;border-radius:28px;z-index:20;
   background:rgba(18,34,62,.78);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
-  border:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
-.nav .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:22px;
+  border:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+.nav .pill{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:22px;
   background:radial-gradient(ellipse at 50% 120%,rgba(66,180,250,.35),rgba(66,180,250,.06) 70%);border:1px solid rgba(66,180,250,.35);
   box-shadow:0 0 24px rgba(66,180,250,.2);transition:transform .5s var(--spring)}
-.nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;color:var(--mut2);transition:color .3s}
+.nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px;line-height:1.15;text-align:center;color:var(--mut2);transition:color .3s}
+@media (max-width:420px){.nav button{font-size:10px;gap:4px}}
 .nav button.on{color:var(--g)}
 .nav button.on svg{filter:drop-shadow(0 0 6px rgba(66,180,250,.8));animation:pop .45s var(--spring)}
 @keyframes pop{0%{transform:scale(.7)}100%{transform:scale(1)}}
@@ -438,12 +439,13 @@ h4{font-size:15px;font-weight:600}
     <section class="screen" id="s-radar"></section>
     <section class="screen" id="s-academia"></section>
     <section class="screen" id="s-fit"></section>
+    <section class="screen" id="s-bat"></section>
     <section class="screen" id="s-comp"></section>
   </div>
 
   <nav class="nav" id="nav">
     <div class="pill" id="pill"></div>
-    <button data-tab="radar"></button><button data-tab="academia"></button><button data-tab="fit"></button><button data-tab="comp"></button>
+    <button data-tab="radar"></button><button data-tab="academia"></button><button data-tab="fit"></button><button data-tab="bat"></button><button data-tab="comp"></button>
   </nav>
 
   <div class="veil" id="veil"></div>
@@ -811,7 +813,6 @@ function rComp(){
     <div class="btnrow"><button class="btn" data-act="combat">${ic('play',16)} Entrar al combate</button><button class="go" data-act="combat">${ic('chev')}</button></div>
   </div>
   </div>
-  ${window.BAT?BAT.panel():''}
   <div class="grp">
   ${sec('Tu posición','chart')}
   <div class="grid2">
@@ -833,8 +834,8 @@ const MC=['#ffd166','#c0c7d1','#e0a173'];
 const leadRow=(p,i)=>`<div class="lead ${p.me?'me':''}"><span class="medal" style="background:${MC[i]||'rgba(255,255,255,.1)'};${i>2?'color:var(--mut)':''}">${i+1}</span><div class="av" style="background:${p.c};margin:0">${esc2(p.n[0])}</div><span class="nm">${esc2(p.n)}</span><span class="lv">${ic('chevrons',13)}${p.lv}</span><span class="pt">${p.p.toLocaleString('es-PE')}</span></div>`;
 const rankName=()=>rankOf(myPts()).name;
 
-const R={radar:rRadar,academia:rAcademia,fit:rFit,comp:rComp};
-const TABS=[['radar','Radar','radar'],['academia','Academia','cap'],['fit','Escuadrón Fit','run'],['comp','Competencia','trophy']];
+const R={radar:rRadar,academia:rAcademia,fit:rFit,bat:()=>window.BAT?BAT.screen():'',comp:rComp};
+const TABS=[['radar','Radar','radar'],['academia','Academia','cap'],['fit','Escuadrón Fit','run'],['bat','Batallón','users'],['comp','Competencia','trophy']];
 
 /* =================== RENDER / NAV =================== */
 function render(tab=S.tab){
