@@ -130,3 +130,6 @@ $$;
 
 revoke execute on function public.get_leaderboard(integer) from public, anon;
 grant  execute on function public.get_leaderboard(integer) to authenticated;
+
+-- 5. Avisar a la API de Supabase que hay funciones nuevas (si no, puede tardar en verlas)
+notify pgrst, 'reload schema';

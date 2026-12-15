@@ -68,7 +68,7 @@
     'Unable to validate email address: invalid format': 'El correo no es válido.',
     'Email rate limit exceeded': 'Demasiados intentos. Espera unos minutos.'
   };
-  const tr = (e) => (e?.code === '23505' ? 'Ese nickname ya está en uso. Elige otro.' : ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.');
+  const tr = (e) => (e?.code === '23505' ? 'Ese nickname ya está en uso. Elige otro.' : e?.code === 'PGRST202' ? 'La app se está actualizando. Inténtalo de nuevo en unos minutos.' : ERR[e?.message] || e?.message || 'Ocurrió un error. Inténtalo otra vez.');
 
   /* ---------- nickname público (lo único que se ve en el ranking) ---------- */
   const NICK_RE = /^[A-Za-z0-9_.]{3,20}$/;
