@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modelo · Mi Batallón</title>
+<style>
+:root{--bg:#07152f;--card:rgba(22,46,92,.55);--g:#42b4fa;--g2:#2287c5;--gdim:rgba(66,180,250,.12);--gold:#f5c64f;--line:rgba(94,191,251,.13);--line2:rgba(94,191,251,.28);--mut:#a8bbd9;--mut2:#7189b0;--ok:#34d399;--red:#ff5d6c;--text:#eef4ff;--amber:#ffc24b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Inter","SF Pro Display",system-ui,-apple-system,sans-serif;background:#030a19;color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:18px 10px 40px;gap:14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:720px}
+.steps button{font:inherit;font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--mut);cursor:pointer}
+.steps button.on{background:var(--g);color:#04213d;border-color:var(--g);font-weight:700}
+.note{font-size:12.5px;color:var(--mut2);max-width:420px;text-align:center;line-height:1.5}
+.phone{position:relative;width:390px;height:780px;border-radius:44px;overflow:hidden;border:1px solid var(--line2);
+  background:radial-gradient(500px 300px at 50% -10%,rgba(66,180,250,.18),transparent 70%),linear-gradient(180deg,#0f2a58,#081936 55%,#06132b);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.scr{position:absolute;inset:0;overflow-y:auto;padding:54px 18px 110px;scrollbar-width:none}
+.scr::-webkit-scrollbar{display:none}
+h3{font-size:17px}h4{font-size:15px}
+.mut{color:var(--mut);font-size:12.5px}.mut2{color:var(--mut2);font-size:11.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;backdrop-filter:blur(8px)}
+.glow{border-color:var(--line2);box-shadow:0 0 0 1px rgba(66,180,250,.08),0 10px 40px rgba(66,180,250,.08)}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}
+.ico{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--gdim);border:1px solid var(--line2);font-size:19px;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:48px;border-radius:16px;border:0;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;
+  background:linear-gradient(180deg,#6cc6ff,#3aa5ef);color:#04213d;box-shadow:0 8px 24px rgba(66,180,250,.3)}
+.btn.dark{background:rgba(255,255,255,.06);color:var(--text);box-shadow:none;border:1px solid var(--line)}
+.btn.sm{height:36px;width:auto;padding:0 14px;font-size:13px;border-radius:12px}
+.btn.ok{background:linear-gradient(180deg,#5ee6b0,#2fc690);color:#05301f}
+.badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 0 3px rgba(255,93,108,.25)}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#0b1d3a;flex:none}
+.tabs{display:flex;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--line);padding:4px;border-radius:14px;margin:14px 0}
+.tabs button{flex:1;height:36px;border-radius:10px;border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:600;cursor:pointer;position:relative}
+.tabs button.on{background:var(--gdim);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.tabs button .dot{position:absolute;top:7px;right:12px;width:7px;height:7px}
+.kudo{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:transparent;color:var(--mut);font:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:.2s}
+.kudo.on{background:rgba(245,198,79,.14);border-color:rgba(245,198,79,.55);color:var(--gold)}
+.kudo.pop{transform:scale(1.12)}
+.stat{display:flex;gap:16px;margin:10px 0 12px}.stat b{font-size:17px;display:block}
+.bar{height:8px;border-radius:5px;background:rgba(255,255,255,.07);overflow:hidden}.bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--g2),var(--g))}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:8px;background:var(--gdim);color:var(--g);letter-spacing:.03em}
+.chip.gold{background:rgba(245,198,79,.14);color:var(--gold)}.chip.ok{background:rgba(52,211,153,.14);color:var(--ok)}.chip.red{background:rgba(255,93,108,.14);color:var(--red)}
+input{width:100%;height:46px;border-radius:14px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--text);padding:0 14px;font:inherit;font-size:15px;outline:none}
+.opt{border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:8px;cursor:pointer;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.02)}
+.opt.on{border-color:var(--g);background:var(--gdim)}
+.opt .r{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2);flex:none}.opt.on .r{border:5px solid var(--g)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.pill{border:1px solid var(--line);border-radius:12px;height:40px;display:grid;place-items:center;font-weight:700;font-size:13.5px;cursor:pointer}
+.pill.on{border-color:var(--g);background:var(--gdim);color:var(--g)}
+.medal{width:62px;text-align:center;font-size:10.5px;color:var(--mut)}
+.medal .m{width:54px;height:54px;margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;font-size:26px;background:radial-gradient(circle at 35% 30%,#fff3c4,#f5c64f 45%,#a8781a);box-shadow:0 6px 18px rgba(245,198,79,.35)}
+.medal .m.b{background:radial-gradient(circle at 35% 30%,#e2f4ff,#42b4fa 45%,#1a5f8f);box-shadow:0 6px 18px rgba(66,180,250,.35)}
+.medal.off .m{filter:grayscale(1) brightness(.45);box-shadow:none}
+.nav{position:absolute;left:12px;right:12px;bottom:14px;height:70px;border-radius:26px;background:rgba(10,26,56,.86);border:1px solid var(--line2);display:flex;backdrop-filter:blur(14px)}
+.nav div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;color:var(--mut2);position:relative}
+.nav div.on{color:var(--g)}.nav div span{font-size:19px}
+.nav .dot{position:absolute;top:12px;right:calc(50% - 16px)}
+.toast{position:absolute;left:50%;top:22px;transform:translate(-50%,-20px);opacity:0;background:rgba(14,36,74,.96);border:1px solid var(--line2);padding:10px 16px;border-radius:14px;font-size:13px;font-weight:600;transition:.3s;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.head{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.back{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;color:var(--mut);font-size:18px}
+.ring{width:130px;height:130px;margin:8px auto 14px;border-radius:50%;display:grid;place-items:center;font-size:44px;background:conic-gradient(var(--ok) 0 100%);-webkit-mask:radial-gradient(circle 56px,transparent 98%,#000 100%);}
+.ringwrap{position:relative;width:130px;height:130px;margin:8px auto 14px}.ringwrap .ring{position:absolute;inset:0;margin:0}.ringwrap b{position:absolute;inset:0;display:grid;place-items:center;font-size:44px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+.notif{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.notif:last-child{border:0}
+.hidden{display:none}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:18px;margin-bottom:12px;border:1px solid var(--line2);background:linear-gradient(160deg,#173d7a,#0b2149 70%);box-shadow:0 18px 50px rgba(0,0,0,.35);cursor:pointer}
+.heroimg{position:absolute;inset:0;background-size:cover;background-position:center 40%;opacity:.45;-webkit-mask-image:linear-gradient(180deg,#000 10%,transparent 85%);mask-image:linear-gradient(180deg,#000 10%,transparent 85%)}
+.hero>*{position:relative}
+.chip.live{background:rgba(52,211,153,.16);color:var(--ok)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+.stats3>div{background:rgba(7,21,47,.55);border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+.stats3 b{display:block;font-size:17px}.stats3 span{font-size:10.5px;color:var(--mut)}
+.goal{margin-top:12px;background:rgba(7,21,47,.55);border:1px solid var(--line);border-radius:16px;padding:12px;font-size:13px}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.st{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:10.5px;color:var(--mut);flex:none;width:58px}
+.st span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ringav{padding:3px;border-radius:50%;border:2px solid var(--line2)}.ringav.on{border-color:var(--ok);box-shadow:0 0 12px rgba(52,211,153,.4)}
+.ringav .av{width:46px;height:46px}.ringav.add{width:56px;height:56px;display:grid;place-items:center;font-size:24px;color:var(--g);border-style:dashed}
+.podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;margin-top:14px}
+.pd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px}
+.pd .col{width:100%;border-radius:12px 12px 4px 4px;background:linear-gradient(180deg,rgba(66,180,250,.35),rgba(66,180,250,.06));display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:16px;gap:2px}
+.p1 .col{height:86px;background:linear-gradient(180deg,rgba(245,198,79,.45),rgba(245,198,79,.06))}.p2 .col{height:64px}.p3 .col{height:50px}
+</style>
+</head>
+<body>
+<div class="steps" id="steps"></div>
+<div class="note" id="note"></div>
+<div class="phone">
+  <div class="toast" id="toast"></div>
+  <div class="scr" id="scr"></div>
+  <div class="nav"><div><span>◎</span>Radar</div><div><span>🎓</span>Academia</div><div><span>🏃</span>Escuadrón Fit</div><div class="on"><span>🏆</span>Competencia<i class="dot" id="navDot"></i></div></div>
+</div>
+<script>
+const C=['#ffd166','#8ecae6','#f4a261','#cdb4db','#6d9fbe','#f28482'];
+const av=(n,i)=>`<div class="av" style="background:${C[i%C.length]}">${n[0].toUpperCase()}</div>`;
+const posts=[
+  {n:'Halcon_07',i:0,t:'hace 2 h',ic:'🏃',h:'Corrió 5 km en 27:40',s:'Ritmo 5:32/km',k:4,me:false},
+  {n:'Condor',i:1,t:'hace 5 h',ic:'💪',h:'Tren superior · 42 min',s:'Rutina de Escuadrón Fit',k:1,me:false},
+  {n:'Aguila_Real',i:2,t:'ayer',ic:'🏅',h:'Barras: 14 repeticiones',s:'Prueba física · 82 pts · nueva mejor marca',k:7,me:false},
+  {n:'Tú',i:5,t:'ayer',ic:'🏃',h:'Corrió 3,2 km en 18:05',s:'Plan de carrera · semana 2',k:3,me:true},
+];
+let tab='muro',mode='marca',sel={test:'barras',goal:'25 km',when:'Esta semana'},published=false,reqAccepted=false;
+const IMG_RUNWAY='https://images.unsplash.com/photo-1736693305694-3172e6994a68?w=700&q=75&auto=format&fit=crop';
+const emblem=(sz,flat)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 64 64" style="flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))"><defs><linearGradient id="eg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#c8901f"/></linearGradient></defs><path d="M32 3 L57 12 V31 C57 46 46 56 32 61 C18 56 7 46 7 31 V12 Z" fill="${flat?'none':'#0d2a57'}" stroke="url(#eg)" stroke-width="3"/><path d="M32 18 L36 30 L50 33 L36 36 L32 48 L28 36 L14 33 L28 30 Z" fill="url(#eg)"/></svg>`;
+const ring=(sz,t)=>`<div style="position:relative;width:${sz}px;height:${sz}px;flex:none"><svg width="${sz}" height="${sz}" viewBox="0 0 36 36" style="transform:rotate(-90deg)"><circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3.4"/><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" stroke-width="3.4" stroke-linecap="round" stroke-dasharray="65 100"/><defs><linearGradient id="rg"><stop offset="0" stop-color="#2287c5"/><stop offset="1" stop-color="#42b4fa"/></linearGradient></defs></svg><b style="position:absolute;inset:0;display:grid;place-items:center;font-size:${sz/4.2}px">${t}</b></div>`;
+const compHead=()=>`<div class="row" style="margin-bottom:16px"><div class="ico">🏆</div><div><h3>Competencia</h3><div class="mut">Demuestra tu nivel. Compite. Evoluciona.</div></div></div>`;
+const restComp=()=>`<div class="mut2" style="margin:18px 0 8px;text-align:center">— debajo sigue lo que ya existe —</div><div class="card" style="opacity:.5"><h4>Combate contrarreloj</h4></div><div class="card" style="opacity:.5"><h4>Top 3 del ranking nacional</h4></div>`;
+const T=(m)=>{const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(T.x);T.x=setTimeout(()=>t.classList.remove('on'),2200)};
+
+const S={
+ compA:{lbl:'1A · Competencia (héroe)',note:'Versión A: una tarjeta grande con foto, emblema, estadísticas, meta semanal del batallón y tu reto en curso.',r:()=>`
+  ${compHead()}
+  <div class="hero" onclick="go('esc')">
+    <div class="heroimg" style="background-image:url('${IMG_RUNWAY}')"></div>
+    <div class="row between" style="position:relative"><span class="chip live">● 3 amigos entrenaron hoy</span><div class="badge">3</div></div>
+    <div class="row" style="position:relative;margin-top:14px;gap:14px">${emblem(58)}<div><div class="mut2" style="letter-spacing:.14em">MI BATALLÓN</div><h2 style="font-size:24px;letter-spacing:.02em">Batallón Halcón</h2><div class="mut">6 miembros · creado por ti</div></div></div>
+    <div class="stats3"><div><b>🎖️ 3</b><span>medallas</span></div><div><b>⚔️ 2</b><span>retos activos</span></div><div><b>🙌 12</b><span>¡Arriba! semana</span></div></div>
+    <div class="goal"><div class="row between"><span><b>Meta del batallón</b> · esta semana</span><b style="color:var(--g)">47 / 60 km</b></div>
+      <div class="bar" style="margin-top:8px;height:10px"><i style="width:78%"></i></div><div class="mut2" style="margin-top:6px">¡Faltan 13 km! Cada carrera publicada suma.</div></div>
+  </div>
+  <div class="card glow row" style="gap:14px" onclick="go('retos')">${ring(66,'2/3')}
+    <div style="flex:1"><div class="mut2">TU RETO EN CURSO · quedan 3 días</div><h4 style="margin:4px 0">«Completa 3 entrenamientos esta semana»</h4><div class="mut">Reto de @Halcon_07 · premio <b style="color:var(--g)">Vuelo Constante</b></div></div></div>
+  <div class="row" style="gap:10px"><button class="btn" onclick="go('esc')">✈️ Abrir mi batallón</button><button class="btn dark" style="width:46%" onclick="go('retar')">⚔️ Retar</button></div>
+  ${restComp()}`},
+ compB:{lbl:'1B · Competencia (panel)',note:'Versión B: estilo Strava. Fila de amigos (anillo verde = entrenó hoy), reto en curso, podio semanal del batallón y lo último del muro.',r:()=>`
+  ${compHead()}
+  <div class="row between" style="margin:4px 0 10px"><div class="row"><div class="ico">${emblem(26,true)}</div><div><h3>Mi Batallón</h3><div class="mut">6 miembros · 🎖️ 3 medallas</div></div></div><button class="btn sm" onclick="go('esc')">Ver todo <span class="badge" style="margin-left:4px">3</span></button></div>
+  <div class="strip">${[['Tú',5,1],['Halcon_07',0,1],['Condor',1,1],['Aguila_Real',2,0],['Kuntur',4,1],['Puma',3,0]].map(([n,i,t])=>`<div class="st"><div class="ringav ${t?'on':''}">${av(n,i)}</div><span>${n==='Tú'?'Tú':'@'+n}</span></div>`).join('')}<div class="st"><div class="ringav add">+</div><span>Agregar</span></div></div>
+  <div class="card glow" onclick="go('retos')"><div class="row between"><span class="chip">🔥 RETO EN CURSO</span><span class="mut2">quedan 3 días</span></div>
+    <div class="row" style="gap:14px;margin-top:12px">${ring(72,'2/3')}<div style="flex:1"><h4>«Completa 3 entrenamientos esta semana»</h4><div class="mut" style="margin-top:4px">Reto de @Halcon_07</div><div class="mut2" style="margin-top:6px">Premio: medalla <b style="color:var(--g)">Vuelo Constante</b></div></div></div></div>
+  <div class="card"><div class="row between"><h4>🏆 Top del batallón</h4><span class="mut2">esta semana · entrenamientos</span></div>
+    <div class="podium">${[['Condor',1,4,2],['Halcon_07',0,6,1],['Tú',5,3,3]].map(([n,i,c,pos])=>`<div class="pd p${pos}">${av(n,i)}<b>${n==='Tú'?'Tú':'@'+n}</b><div class="col"><span>${['🥇','🥈','🥉'][pos-1]}</span>${c}</div></div>`).join('')}</div></div>
+  <div class="row between" style="margin:14px 2px 8px"><h4>Lo último del batallón</h4><a class="mut2" style="color:var(--g)" onclick="go('esc')">Ver muro ›</a></div>
+  ${posts.slice(0,2).map((p,j)=>`<div class="card" style="padding:12px 14px"><div class="row">${av(p.n,p.i)}<div style="flex:1"><b>@${p.n}</b> <span class="mut2">· ${p.t}</span><div style="font-size:13.5px;margin-top:2px">${p.ic} ${p.h}</div></div>
+    <button class="kudo ${p.on?'on':''}" style="height:34px;padding:0 10px" onclick="event.stopPropagation();kudo(${j},this)">🙌 <span>${p.k}</span></button></div></div>`).join('')}
+  ${restComp()}`},
+ esc:{lbl:'2 · Muro y ¡Arriba!',note:'Solo se ve el nickname y el entrenamiento. Toca «¡Arriba!» para reaccionar (vuelve a tocar para quitarlo).',r:()=>shell(`
+  ${tab==='muro'?muro():tab==='amigos'?amigos():retos()}`)},
+ amigos:{lbl:'3 · Amigos',note:'Se buscan por nickname exacto. El otro tiene que aceptar. Desde la ficha de un amigo puedes retarlo.',r:()=>{tab='amigos';return S.esc.r()}},
+ retos:{lbl:'4 · Retos y medallas',note:'Retos recibidos (aceptar/rechazar), en curso con barra de progreso, y medallas ganadas.',r:()=>{tab='retos';return S.esc.r()}},
+ retar:{lbl:'5 · Retar a un amigo',note:'Solo opciones fijas, sin escribir nada. Dos tipos: superar una marca o constancia.',r:()=>`
+  <div class="head"><div class="back" onclick="go('amigos')">‹</div><div><h3>Retar a @Condor</h3><div class="mut">Elige el tipo de reto</div></div></div>
+  <div class="tabs"><button class="${mode==='marca'?'on':''}" onclick="mode='marca';go('retar')">🏅 Superar marca</button><button class="${mode==='const'?'on':''}" onclick="mode='const';go('retar')">🔥 Constancia</button></div>
+  ${mode==='marca'?`
+   <div class="mut" style="margin-bottom:10px">Elige una de <b>tus</b> marcas. @Condor tendrá <b>7 días</b> para superarla.</div>
+   ${[['barras','Barras','12 repeticiones'],['flex','Flexiones','38 en 60 s'],['abd','Abdominales','45 en 60 s'],['run','Carrera 2400 m','11:20'],['nat','Natación 50 m','—  sin marca']].map(([k,n,v])=>`
+    <div class="opt ${sel.test===k?'on':''} ${k==='nat'?'" style="opacity:.4;pointer-events:none':''}" onclick="sel.test='${k}';go('retar')"><div class="r"></div><div style="flex:1"><b>${n}</b><div class="mut">Tu marca: ${v}</div></div></div>`).join('')}
+  `:`
+   <div class="mut" style="margin-bottom:10px">Meta</div>
+   <div class="grid3">${['10 km','15 km','25 km'].map(g=>`<div class="pill ${sel.goal===g?'on':''}" onclick="sel.goal='${g}';go('retar')">🏃 ${g}</div>`).join('')}</div>
+   <div class="grid3">${['3 entrenos','4 entrenos','5 entrenos'].map(g=>`<div class="pill ${sel.goal===g?'on':''}" onclick="sel.goal='${g}';go('retar')">💪 ${g.replace(' entrenos','')}</div>`).join('')}</div>
+   <div class="mut" style="margin-bottom:10px">Plazo</div>
+   <div class="grid3" style="grid-template-columns:1fr 1fr">${['Esta semana','7 días'].map(g=>`<div class="pill ${sel.when===g?'on':''}" onclick="sel.when='${g}';go('retar')">${g}</div>`).join('')}</div>
+  `}
+  <div class="card glow" style="margin-top:6px;text-align:center"><div class="mut">Así lo verá @Condor</div>
+   <h4 style="margin-top:6px">${mode==='marca'?`«Supera mis ${({barras:'12 barras',flex:'38 flexiones',abd:'45 abdominales',run:'11:20 en 2400 m'})[sel.test]} en 7 días»`:`«${sel.goal.includes('km')?'Corre '+sel.goal:'Completa '+sel.goal.replace('entrenos','entrenamientos')} ${sel.when==='Esta semana'?'esta semana':'en 7 días'}»`}</h4>
+   <div class="mut2" style="margin-top:4px">Premio: medalla ${mode==='marca'?'«Rompe Barrera»':'«Vuelo Constante»'}</div></div>
+  <button class="btn" onclick="T('⚔️ Reto enviado a @Condor');setTimeout(()=>go('retos'),900)">Enviar reto</button>`},
+ fin:{lbl:'6 · Al terminar un entrenamiento',note:'Publicar es opcional: si no tocas el botón, nadie lo ve.',r:()=>`
+  <div class="ringwrap"><div class="ring"></div><b>✓</b></div>
+  <h3 style="text-align:center;font-size:22px">¡Entrenamiento completado!</h3>
+  <p class="mut" style="text-align:center;margin:6px 0 18px">Tren superior · 42 min</p>
+  <div class="card" style="font-size:13px;line-height:1.5">🔥 Este entrenamiento suma a tu reto <b>«Completa 3 entrenamientos esta semana»</b>: <b style="color:var(--g)">2 de 3</b></div>
+  ${published?`<div class="card glow" style="text-align:center"><div style="font-size:24px">✈️</div><h4 style="margin:6px 0 4px">Publicado en tu batallón</h4><div class="mut">Tus 5 amigos ya pueden darte ¡Arriba!</div>
+    <button class="btn dark sm" style="margin:12px auto 0" onclick="published=false;go('fin')">Ocultar publicación</button></div>`
+   :`<button class="btn" onclick="published=true;T('✈️ Publicado en Mi Batallón');go('fin')">✈️ Publicar a mi batallón</button>
+     <div class="mut2" style="text-align:center;margin-top:8px">Solo verán: «Tren superior · 42 min». Nada de tu peso, edad ni nombre.</div>`}
+  <button class="btn dark" style="margin-top:12px" onclick="go('compA')">Cerrar</button>`},
+};
+function shell(body){return `
+  <div class="head"><div class="back" onclick="go('compA')">‹</div><div style="flex:1"><h3>Mi Batallón</h3><div class="mut">Entrena con tus amigos · sin chats</div></div></div>
+  <div class="tabs">${[['muro','Muro'],['amigos','Amigos'],['retos','Retos']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render('esc')">${n}${(k==='amigos'&&!reqAccepted)||k==='retos'?'<i class="dot"></i>':''}</button>`).join('')}</div>${body}`}
+function muro(){return `
+  <div class="card" style="padding:12px 14px"><div class="mut2" style="margin-bottom:4px">NOVEDADES</div>
+   <div class="notif">${av('Halcon_07',0)}<div>@Halcon_07 te dio <b style="color:var(--gold)">¡Arriba!</b> · tu carrera de ayer</div></div>
+   <div class="notif">${av('Puma',3)}<div>@Puma quiere unirse a tu batallón</div></div>
+   <div class="notif">${av('Condor',1)}<div>@Condor te retó: <b>Corre 25 km esta semana</b></div></div></div>
+  ${posts.map((p,j)=>`<div class="card">
+   <div class="row">${av(p.n,p.i)}<div style="flex:1"><b>${p.me?'Tú':'@'+p.n}</b><div class="mut2">${p.t}</div></div><span style="font-size:22px">${p.ic}</span></div>
+   <h4 style="margin:12px 0 2px">${p.h}</h4><div class="mut">${p.s}</div>
+   <div class="row between" style="margin-top:12px">
+    ${p.me?`<div class="mut"><b style="color:var(--gold)">🙌 ${p.k}</b> ¡Arriba! de @Halcon_07, @Condor y 1 más</div>`
+     :`<button class="kudo ${p.on?'on':''}" onclick="kudo(${j},this)">🙌 ¡Arriba! · <span>${p.k}</span></button>`}
+   </div></div>`).join('')}`}
+function amigos(){return `
+  <div class="row" style="gap:8px;margin-bottom:12px"><input id="q" placeholder="Buscar por nickname exacto" value="Kuntur"><button class="btn sm" onclick="document.getElementById('res').classList.remove('hidden')">Buscar</button></div>
+  <div class="card hidden" id="res"><div class="row">${av('Kuntur',4)}<div style="flex:1"><b>@Kuntur</b><div class="mut2">Comando Tigre</div></div>
+   <button class="btn sm" onclick="this.outerHTML='<span class=&quot;chip&quot;>Solicitud enviada</span>';T('Solicitud enviada a @Kuntur')">Agregar</button></div></div>
+  ${reqAccepted?'':`<div class="mut2" style="margin:4px 0 8px">SOLICITUDES RECIBIDAS</div>
+  <div class="card glow"><div class="row">${av('Puma',3)}<div style="flex:1"><b>@Puma</b><div class="mut2">quiere unirse a tu batallón</div></div></div>
+   <div class="row" style="margin-top:12px"><button class="btn ok sm" style="flex:1" onclick="reqAccepted=true;T('@Puma ahora está en tu batallón');render('esc')">Aceptar</button><button class="btn dark sm" style="flex:1" onclick="reqAccepted=true;render('esc')">Rechazar</button></div></div>`}
+  <div class="mut2" style="margin:4px 0 8px">MI BATALLÓN · ${reqAccepted?6:5}</div>
+  ${[['Halcon_07',0,'Vanguardia',3],['Condor',1,'Halcón',1],['Aguila_Real',2,'Ala de Hierro',5],['Kuntur',4,'Comando Tigre',0],...(reqAccepted?[['Puma',3,'Recluta',0]]:[]),['Viento_Sur',5,'Centinela',2]].map(([n,i,r,m])=>`
+   <div class="card" style="padding:12px 14px"><div class="row">${av(n,i)}<div style="flex:1"><b>@${n}</b><div class="mut2">${r} · 🏅 ${m} medallas</div></div>
+    <button class="btn sm" onclick="go('retar')">⚔️ Retar</button></div></div>`).join('')}
+  <div class="mut2" style="text-align:center;margin-top:4px">Mantén pulsado un amigo para eliminarlo</div>`}
+function retos(){return `
+  <div class="mut2" style="margin:0 0 8px">RETO RECIBIDO</div>
+  <div class="card glow"><div class="row">${av('Condor',1)}<div style="flex:1"><b>@Condor te retó</b><div class="mut2">hace 1 h</div></div><span class="chip">🔥 Constancia</span></div>
+   <h4 style="margin:12px 0 4px">«Corre 25 km esta semana»</h4><div class="mut">Termina el domingo 23:59 · Premio: medalla «Vuelo Constante»</div>
+   <div class="row" style="margin-top:12px"><button class="btn ok sm" style="flex:1" onclick="T('¡Reto aceptado! A volar 🔥')">Aceptar</button><button class="btn dark sm" style="flex:1">Rechazar</button></div></div>
+  <div class="mut2" style="margin:14px 0 8px">EN CURSO</div>
+  <div class="card"><div class="row between"><b>«Completa 3 entrenamientos esta semana»</b><span class="chip">🔥</span></div><div class="mut2" style="margin:2px 0 10px">Reto de @Halcon_07 · quedan 3 días</div>
+   <div class="bar"><i style="width:66%"></i></div><div class="row between mut" style="margin-top:6px"><span>2 de 3</span><span>66 %</span></div></div>
+  <div class="card"><div class="row between"><b>@Aguila_Real: «Supera mis 14 barras»</b><span class="chip">🏅</span></div><div class="mut2" style="margin:2px 0 10px">quedan 5 días · tu mejor marca: 12</div>
+   <div class="bar"><i style="width:85%"></i></div><div class="row between mut" style="margin-top:6px"><span>12 de 15</span><span>Registra la prueba de Barras</span></div></div>
+  <div class="card" style="opacity:.8"><div class="row between"><b>Retaste a @Kuntur: «Supera mis 38 flexiones»</b><span class="chip ok">Cumplido</span></div><div class="mut2" style="margin-top:4px">@Kuntur hizo 41 · ganó «Rompe Barrera»</div></div>
+  <div class="mut2" style="margin:14px 0 8px">MIS MEDALLAS · 3</div>
+  <div class="card"><div class="row" style="gap:12px;justify-content:space-around">
+   <div class="medal"><div class="m">⚡</div>Rompe Barrera</div><div class="medal"><div class="m b">🔥</div>Vuelo Constante</div><div class="medal"><div class="m b">🔥</div>Vuelo Constante</div><div class="medal off"><div class="m">⚡</div>Próxima</div></div></div>`}
+function kudo(j,el){const p=posts[j];p.on=!p.on;p.k+=p.on?1:-1;el.classList.toggle('on',p.on);el.querySelector('span').textContent=p.k;el.classList.add('pop');setTimeout(()=>el.classList.remove('pop'),180);if(p.on)T('🙌 Le diste ¡Arriba! a @'+p.n)}
+function render(k){document.getElementById('scr').innerHTML=S[k].r();document.getElementById('note').textContent=S[k].note;document.querySelectorAll('#steps button').forEach(b=>b.classList.toggle('on',b.dataset.k===cur));document.getElementById('navDot').style.display=k.startsWith('comp')?'':'none'}
+let cur='comp';function go(k){cur=k;if(k==='esc')tab='muro';render(k);document.getElementById('scr').scrollTop=0}
+document.getElementById('steps').innerHTML=Object.entries(S).map(([k,v])=>`<button data-k="${k}" onclick="go('${k}')">${v.lbl}</button>`).join('');
+go('compA');
+</script>
+</body>
+</html>
