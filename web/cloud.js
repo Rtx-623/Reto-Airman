@@ -11,6 +11,9 @@
   const READY = C.url && C.anonKey && !/TU_PROYECTO/.test(C.url) && !/TU_ANON/.test(C.anonKey) && window.supabase;
   if (!READY) { console.info('Radar Operativo: modo demo (Supabase no configurado)'); return; }
 
+  // ¿Volvemos de Google? (se mira antes de que Supabase limpie la dirección)
+  const BACK_FROM_OAUTH = /access_token=|[?&]code=/.test(location.hash + location.search);
+  const OAUTH_ERROR = /[?&#]error=/.test(location.hash + location.search);
   const sb = window.supabase.createClient(C.url, C.anonKey);
   window.sb = sb;
   const REDIRECT = location.origin + location.pathname;
@@ -369,6 +372,7 @@
       render(S.tab);
       save();
       if (!cloud || !Object.keys(cloud).length) toast(`${ic('target', 16)} ¡Bienvenido, ${esc(short(PROF.full_name))}!`);
+      resumeGoogleNick();
     } catch (ex) {
       ME = null; view('login', tr(ex));
     } finally { entering = false; }
@@ -420,8 +424,60 @@
     return m;
   }
 
-  /* ---------- cambio único de nickname (pide contraseña y confirmación) ---------- */
+  /* ---------- cambio único de nickname (pide contraseña o Google, y confirmación) ---------- */
+  // Cuentas creadas solo con Google no tienen contraseña: confirman eligiendo su cuenta de Google.
+  const googleOnly = () => {
+    const pr = ME?.app_metadata?.providers || [ME?.app_metadata?.provider];
+    return pr.includes('google') && !pr.includes('email');
+  };
+  const NICK_PENDING = 'airman-nick-pendiente';
+  const G_ICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+  function changeNickGoogle() {
+    openSheet(head('users', 'Cambiar nickname', 'Paso 1 de 2 · verifica que eres tú'), `
+      <div class="card" style="padding:12px 14px;font-size:13px;line-height:1.5">Tu nickname actual es <b>@${esc(PROF.nickname)}</b>. Solo puedes cambiarlo <b>una vez</b>.</div>
+      <form class="pf auth-like" id="nkf" novalidate style="margin-top:12px">
+        <label>Nuevo nickname</label><input name="nick" required minlength="3" maxlength="20" pattern="[A-Za-z0-9_.]{3,20}" autocomplete="off" placeholder="Ej. Halcon_07">
+        <div class="mut" style="font-size:11px;margin:-6px 0 12px">${NICK_HINT}</div>
+        <div class="mut" style="font-size:12.5px;line-height:1.5;margin-bottom:10px">Entraste con Google, así que confirmarás que eres tú eligiendo tu cuenta de Google (<b>${esc(PROF.email || ME.email)}</b>).</div>
+        <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin-bottom:10px"></div>
+        <button class="btn" type="submit" style="background:#fff;color:#1f1f1f">${G_ICON} Confirmar con Google</button>
+        <button class="btn dark" type="button" id="nkCancel" style="margin-top:10px">Cancelar</button></form>`);
+    const form = document.getElementById('nkf'), err = form.querySelector('.err'), input = form.nick;
+    liveNick(form);
+    document.getElementById('nkCancel').onclick = () => document.getElementById('meBtn').click();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const nick = input.value.trim(), btn = form.querySelector('[type=submit]');
+      if (!NICK_RE.test(nick)) { err.textContent = 'Nickname no válido. ' + NICK_HINT; return; }
+      if (nick.toLowerCase() === (PROF.nickname || '').toLowerCase()) { err.textContent = 'Ese ya es tu nickname. Escribe uno nuevo.'; return; }
+      btn.disabled = true; err.textContent = '';
+      try {
+        const bad = await nickCheck(nick);
+        if (bad) { showNickErr(err, input, bad); btn.disabled = false; return; }
+        await push();                                       // guarda el progreso antes de salir a Google
+        sessionStorage.setItem(NICK_PENDING, JSON.stringify({ nick, uid: ME.id, t: Date.now() }));
+        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT, queryParams: { prompt: 'select_account' } } });
+        if (error) throw error;
+      } catch (ex) { sessionStorage.removeItem(NICK_PENDING); err.textContent = tr(ex); btn.disabled = false; }
+    };
+  }
+
+  // Al volver de Google: solo sigue si volvió la MISMA cuenta, recién confirmada y hace menos de 10 min.
+  function resumeGoogleNick() {
+    let p = null; try { p = JSON.parse(sessionStorage.getItem(NICK_PENDING)); } catch (e) {}
+    sessionStorage.removeItem(NICK_PENDING);
+    if (!p) return;
+    if (!BACK_FROM_OAUTH || OAUTH_ERROR || Date.now() - p.t > 10 * 60000) {
+      return toast(`${ic('x', 16)} No se confirmó con Google. Tu nickname no cambió.`);
+    }
+    if (p.uid !== ME.id) return toast(`${ic('x', 16)} Elegiste otra cuenta de Google. El nickname no cambió.`);
+    if ((PROF.nickname_changes || 0) >= 1) return;
+    confirmNick(p.nick, 'Cuenta de Google verificada');
+  }
+
   function changeNick() {
+    if (googleOnly()) return changeNickGoogle();
     const email = PROF.email || ME.email;
     openSheet(head('users', 'Cambiar nickname', 'Paso 1 de 2 · verifica que eres tú'), `
       <div class="card" style="padding:12px 14px;font-size:13px;line-height:1.5">Tu nickname actual es <b>@${esc(PROF.nickname)}</b>. Solo puedes cambiarlo <b>una vez</b>.</div>
@@ -468,8 +524,8 @@
     };
   }
 
-  function confirmNick(nick) {
-    const m = centerBox(`<div style="font-size:13px;color:var(--g)">✅ Contraseña verificada</div>
+  function confirmNick(nick, ok = 'Contraseña verificada') {
+    const m = centerBox(`<div style="font-size:13px;color:var(--g)">✅ ${ok}</div>
       <h4 style="margin:10px 0 8px;font-size:17px">¿Seguro que quieres cambiar tu nickname?</h4>
       <div>De <b>@${esc(PROF.nickname)}</b> a <b>@${esc(nick)}</b></div>
       <div style="margin-top:10px"><b style="color:var(--red)">Este cambio solo se puede hacer una vez.</b> Después no podrás volver a cambiar tu nickname.</div>
