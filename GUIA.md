@@ -28,10 +28,9 @@
 2. Abre `supabase/schema.sql` (con el Bloc de notas), copia **todo** y pégalo.
 3. Pulsa **Run**. Debe decir *Success. No rows returned*.
 4. Repite con `supabase/02_admin_v2.sql` (5 alternativas, dificultad y avisos).
-5. Repite con `supabase/03_nickname.sql` (nickname público: el ranking muestra solo el nickname, nunca el nombre ni el correo).
-6. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`.
+5. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`.
 
-> En tu proyecto AIRMAN EOFAP `schema.sql` y `02_admin_v2.sql` ya están ejecutados. **Falta ejecutar `03_nickname.sql`** antes de publicar la versión con nickname.
+> En tu proyecto AIRMAN EOFAP ambos archivos ya están ejecutados.
 
 ## Paso 3 · Configurar los enlaces de inicio de sesión
 Menú → **Authentication** → **URL Configuration**:
