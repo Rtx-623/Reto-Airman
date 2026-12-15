@@ -28,6 +28,52 @@ function nextGoal(kg, cm) {
 }
 const okRange = cm => [Math.ceil(18.5 * Math.pow(cm / 100, 2)), Math.floor(24.99 * Math.pow(cm / 100, 2))];
 
+/* ---------- Rutina recomendada según categoría de IMC + edad ----------
+   Cortes de IMC de Texas Heart (sobrepeso ≥25, obesidad ≥30). Los grados de
+   obesidad (I 30–34,9 · II 35–39,9 · III ≥40) son de la OMS. Orientada a las
+   pruebas FAP (carrera 2400 m, barras, abdominales, flexiones, natación). */
+const obGrade = v => (v < 35 ? 'I' : v < 40 ? 'II' : 'III');
+function routineFor(b) {
+  if (!b || !b.kg || !b.cm) return null;
+  const v = imcOf(b.kg, b.cm);
+  if (b.age < 18) return {
+    foco: 'Técnica y pruebas, sin dietas', freq: '3 fuerza + 3 carrera',
+    items: ['Enfócate en la técnica: carrera, barras y abdominales', 'No hagas déficit de calorías: todavía estás creciendo', 'Sigue el plan de carrera a tu propio ritmo', 'Pide que te revisen en un control de salud'],
+    aviso: ''
+  };
+  if (v < 18.5) return {
+    foco: 'Fuerza y ganar masa', freq: '4 fuerza + 2 cardio suave',
+    items: ['Prioriza la fuerza: barras/dominadas, flexiones, sentadillas', 'Sube el peso o las repeticiones poco a poco', 'Cardio ligero y corto: no quemes de más', 'Come en superávit (mira tus calorías abajo)'],
+    aviso: ''
+  };
+  if (v < 25) return {
+    foco: 'Equilibrio y rendimiento FAP', freq: '3 fuerza + 3 carrera',
+    items: ['Sigue el plan de carrera progresiva hasta los 2400 m', 'Entrena las pruebas FAP: barras, flexiones y abdominales', 'Suma un día de natación si puedes', 'Mantén tu peso y mejora tus marcas'],
+    aviso: ''
+  };
+  if (v < 30) return {
+    foco: 'Cardio + fuerza, bajada gradual', freq: '3–4 cardio + 2–3 fuerza',
+    items: ['Prioriza la carrera progresiva y la caminata rápida', 'Fuerza de cuerpo completo, sin saltos de alto impacto al inicio', 'Déficit leve de calorías (mira el total de abajo)', 'Avanza una meta a la vez, con constancia'],
+    aviso: ''
+  };
+  const g = obGrade(v);
+  if (g === 'I') return {
+    foco: 'Bajo impacto · Obesidad grado I', freq: '4–5 días de actividad suave',
+    items: ['Empieza caminando: haz en caminata las primeras sesiones de carrera', 'Natación o bicicleta: cuidan rodillas y tobillos', 'Fuerza sin impacto: bandas, mancuernas livianas, plancha', 'Progresa muy de a poco, sin apuro'],
+    aviso: 'Pasa por un control médico antes de subir la intensidad.'
+  };
+  if (g === 'II') return {
+    foco: 'Movilidad y bajo impacto · Obesidad grado II', freq: '20–30 min de caminata al día',
+    items: ['Camina 20–30 min diarios como base del plan', 'Natación o bicicleta en lugar de correr al inicio', 'Movilidad articular y fuerza suave (isométricos)', 'Evita saltos y carrera de impacto por ahora'],
+    aviso: 'Se recomienda un control médico antes de empezar.'
+  };
+  return {
+    foco: 'Actividad guiada · Obesidad grado III', freq: 'Diaria, suave y progresiva',
+    items: ['Prioriza la caminata y la movilidad articular', 'La natación es ideal: casi no carga las articulaciones', 'Evita el alto impacto hasta que avances', 'Busca el acompañamiento de un profesional'],
+    aviso: 'Importante: pide un control médico y, de ser posible, guía profesional antes de entrenar fuerte.'
+  };
+}
+
 /* ---------- 2. Calorías ---------- */
 const FZA_MIN = 42;
 const bmrOf = b => 10 * b.kg + 6.25 * b.cm - 5 * b.age + (b.sex === 'm' ? 5 : -161);
@@ -199,6 +245,11 @@ function showBody() {
       <p style="font-size:14px;line-height:1.5;margin-top:14px">${cat.msg}</p>${goal ? `<div class="kl" style="margin-top:12px"><span>Tu próxima meta</span><b style="color:var(--g)">${String(goal.kg).replace('.', ',')} kg${goal.n ? ` · ${goal.n}` : ''}</b></div>` : ''}<p class="mut" style="margin-top:8px">Rango saludable para tu talla: ${lo} a ${hi} kg.</p>`
       : `<p style="font-size:14px;line-height:1.5;margin-top:12px">Antes de los 18 años, el IMC se interpreta con tablas según la edad, así que aquí no te asignamos una categoría. Pide que lo revisen en un control de salud. Tus calorías están calculadas para mantener tu peso.</p>`}
       <button class="btn dark" style="margin-top:14px;height:44px" id="bEd">Actualizar mis datos</button></div>
+    ${(() => { const R = routineFor(b); return R ? `${sec('Rutina recomendada', 'dumbbell')}
+    <div class="card"><div class="row between" style="align-items:flex-start"><div><h4 style="font-size:17px">${R.foco}</h4><div class="mut" style="margin-top:2px">${R.freq} por semana</div></div><span class="chip">Según tu IMC</span></div>
+      <ul style="margin:12px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7;color:#cfe3d6">${R.items.map(x => `<li>${x}</li>`).join('')}</ul>
+      ${R.aviso ? `<p style="font-size:13px;line-height:1.5;margin-top:10px;color:var(--amber)">${R.aviso}</p>` : ''}
+      <p class="mut" style="margin-top:10px">Encuentra el plan de carrera y la rutina de fuerza en <b>Escuadrón Fit</b>.</p></div>` : ''; })()}
     ${sec('Calorías de hoy', 'fire')}
     <div class="card"><div class="mut" style="margin-bottom:8px">¿Qué entrenas hoy?</div><div class="tags" style="margin:0 0 16px">${opt('rest', 'Descanso')}${opt('fza', 'Fuerza')}${opt('run', 'Carrera')}${opt('both', 'Fuerza + carrera')}</div>
       <div class="big" style="font-size:38px" id="bTot">${milTxt(p.total)} <span style="font-size:16px;font-weight:500">kcal</span></div>
@@ -255,4 +306,4 @@ function runSession(i) {
   draw();
 }
 
-if (typeof module !== 'undefined') module.exports = { IMC_CATS, imcOf, imcCat, nextGoal, okRange, bmrOf, kcalFza, kcalRun, kcalPlan, dayMenu, menuIdx, qtyTxt, MENUS, MEALS, FOOD, RUN_PLAN };
+if (typeof module !== 'undefined') module.exports = { IMC_CATS, imcOf, imcCat, nextGoal, okRange, obGrade, routineFor, bmrOf, kcalFza, kcalRun, kcalPlan, dayMenu, menuIdx, qtyTxt, MENUS, MEALS, FOOD, RUN_PLAN };
