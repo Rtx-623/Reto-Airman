@@ -77,6 +77,18 @@
     try { localStorage.setItem(LK, JSON.stringify(all)); } catch (e) {}
   };
   const leftTime = (until) => { const s = Math.max(1, Math.ceil((until - Date.now()) / 1000)); return s >= 60 ? `${Math.ceil(s / 60)} min` : `${s} s`; };
+
+  /* ---------- validación de edad para participar (14 años a 21 años 11 meses) ---------- */
+  const MIN_MESES = 14 * 12;        // 168 → 14 años cumplidos
+  const MAX_MESES = 21 * 12 + 11;   // 263 → 21 años 11 meses (antes de cumplir 22)
+  const hoyISO = () => new Date().toISOString().slice(0, 10);
+  const edadMeses = (fecha) => {
+    const b = new Date(fecha + 'T00:00:00'); if (isNaN(b)) return null;
+    const n = new Date();
+    let m = (n.getFullYear() - b.getFullYear()) * 12 + (n.getMonth() - b.getMonth());
+    if (n.getDate() < b.getDate()) m--;   // aún no cumple el mes en curso
+    return m;
+  };
   const google = () => C.google ? `<div class="or">o</div>
       <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#347ca8" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>` : '';
 
@@ -96,6 +108,7 @@
                l: `<a data-v="reset">¿Olvidaste tu contraseña?</a><a data-v="signup">Crear cuenta</a>` },
       signup: { t: 'Crear cuenta', f: `<label>Nombre y apellido<input name="name" autocomplete="name" required maxlength="60"></label>
                <label>Correo<input name="email" type="email" autocomplete="email" required></label>
+               <label>Fecha de nacimiento<input name="birth" type="date" required max="${hoyISO()}"></label>
                <label>Contraseña (mínimo 6 caracteres)<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`,
                l: `<span></span><a data-v="login">Ya tengo cuenta</a>` },
       reset: { t: 'Enviar enlace', f: `<label>Correo de tu cuenta<input name="email" type="email" autocomplete="email" required></label>`,
@@ -141,7 +154,12 @@
           }
           setLock(email, null); // inicio correcto: limpia el contador
         } else if (v === 'signup') {
-          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim() }, emailRedirectTo: REDIRECT } });
+          // Edad permitida para participar: de 14 años a 21 años 11 meses
+          const m = edadMeses(d.birth);
+          if (m === null) { err.textContent = 'Ingresa una fecha de nacimiento válida.'; btn.disabled = false; return; }
+          if (m < MIN_MESES) { err.textContent = 'Debes tener al menos 14 años para participar.'; btn.disabled = false; return; }
+          if (m > MAX_MESES) { err.textContent = 'La edad máxima para participar es 21 años y 11 meses.'; btn.disabled = false; return; }
+          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim(), birthdate: d.birth }, emailRedirectTo: REDIRECT } });
           if (error) throw error;
           if (!data.session) return view('check', d.email.trim());
         } else if (v === 'reset') {
