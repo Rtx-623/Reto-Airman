@@ -489,7 +489,8 @@ const I = {
   flag:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>',
   pause:'<path d="M8 5v14M16 5v14"/>',
-  camera:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/>'
+  camera:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>'
 };
 const ic=(n,s=20,w=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 
@@ -984,7 +985,7 @@ function startWorkout(){
     $('#finW').onclick=()=>{clearT();S.wlog.push({d:new Date().toISOString(),min:42});const nx=S.plan.done.findIndex(x=>!x);if(nx>=0)S.plan.done[nx]=1;save();
       $('#shBody').innerHTML=`<div class="result">${ring(100,100,ic('check',48,2.6),150,9)}<h2>¡Entrenamiento completado!</h2><p class="mut">${W.titulo} · 42 min</p>
         <div class="kpis"><div class="kpi"><b class="green">${S.body?fzaTxt():'42'}</b><small>${S.body?'kcal':'Minutos'}</small></div><div class="kpi"><b>${weekMinutes().filter(x=>x).length}</b><small>Días activos</small></div><div class="kpi"><b>${S.plan.done.filter(x=>x).length}/16</b><small>Plan</small></div></div>
-        <button class="btn igbtn" id="rSh" style="margin-bottom:10px">${ic('camera',16)} Compartir</button>
+        <button class="btn" id="rSh" style="margin-bottom:10px">${ic('share',16)} Compartir</button>
         <button class="btn" id="rClose">Volver al escuadrón</button></div>`;
       setTimeout(()=>animateIn($('#shBody')),60);confetti();$('#rClose').onclick=closeSheet;$('#rSh').onclick=()=>shareActivity({kind:'workout',title:W.titulo,minutes:42});
       window.BAT&&BAT.offer({kind:'workout',title:W.titulo,minutes:42})};
@@ -1054,7 +1055,7 @@ function fitResult(k,v,score,runSec){
   $('#shBody').innerHTML=`<div class="result">${ring(score,100,score,150,9)}
     <h2>${score>=80?'¡Nivel élite!':score>=50?'¡Vas bien!':'¡A entrenar duro!'}</h2><p class="mut">${FIT[k].n}: <b style="color:var(--text)">${v}</b></p>
     <div class="kpis"><div class="kpi"><b class="green">${score}</b><small>Puntaje</small></div><div class="kpi"><b>${fitDone()}/5</b><small>Pruebas</small></div><div class="kpi"><b>${fitPct()}%</b><small>Físico</small></div></div>
-    <button class="btn igbtn" id="rIg" style="margin-bottom:10px">${ic('camera',16)} Compartir</button>
+    <button class="btn" id="rIg" style="margin-bottom:10px">${ic('share',16)} Compartir</button>
     <div class="btnrow"><button class="btn dark" id="rClose">Cerrar</button><button class="btn" id="rAgain">${ic('refresh',16)} Repetir</button></div></div>`;
   setTimeout(()=>animateIn($('#shBody')),60);if(score>=70)confetti();
   $('#rClose').onclick=closeSheet;$('#rAgain').onclick=()=>startFit(k);
@@ -1064,14 +1065,14 @@ function fitResult(k,v,score,runSec){
 /* =================== COMPARTIR CARRERA (con foto opcional) =================== */
 function shareRun(pre={}){
   clearT();
-  openSheet(head('camera','Comparte tu carrera','Imagen para Instagram, WhatsApp o Facebook'),`
+  openSheet(head('share','Comparte tu carrera','Imagen para Instagram, WhatsApp o Facebook'),`
     <form class="pf" id="runF" novalidate>
       <label>Distancia recorrida (km)</label><input name="km" type="text" inputmode="decimal" required placeholder="Ej. 5.2" value="${pre.km||''}">
       <label>Tiempo total</label>
       <div class="row" style="gap:8px"><input name="h" type="number" min="0" max="23" inputmode="numeric" placeholder="h" value="${pre.sec&&pre.sec>=3600?Math.floor(pre.sec/3600):''}" style="flex:1"><input name="m" type="number" min="0" max="59" inputmode="numeric" placeholder="min" value="${pre.sec?Math.floor(pre.sec%3600/60):''}" style="flex:1"><input name="s" type="number" min="0" max="59" inputmode="numeric" placeholder="seg" value="${pre.sec?Math.round(pre.sec%60):''}" style="flex:1"></div>
       <div class="card row" style="gap:10px;margin:4px 0 14px;padding:12px"><div class="ico sm">${ic('run',18)}</div><div style="flex:1"><div class="mut" style="font-size:11px">RITMO PROMEDIO</div><b id="paceOut" style="font-size:20px">— /km</b></div></div>
       <label>Foto de fondo (opcional)</label><input name="photo" type="file" accept="image/*" style="padding-top:11px">
-      <button class="btn igbtn" type="submit">${ic('camera',16)} Crear imagen para compartir</button>
+      <button class="btn" type="submit">${ic('share',16)} Crear imagen para compartir</button>
     </form>
     <p class="mut" style="text-align:center;font-size:11.5px;margin-top:12px">Tu carrera también se guarda en tu actividad física.</p>`);
   const f=$('#runF');
@@ -1146,7 +1147,7 @@ function storyView({blob,url},act){
 // Abre «Compartir» para una rutina o prueba física (las carreras usan shareRun, que permite foto)
 async function shareActivity(act){
   clearT();
-  openSheet(head('camera','Comparte tu entrenamiento','Imagen para Instagram, WhatsApp o Facebook'),
+  openSheet(head('share','Comparte tu entrenamiento','Imagen para Instagram, WhatsApp o Facebook'),
     '<div style="width:34px;height:34px;margin:60px auto;border-radius:50%;border:3px solid var(--line2);border-top-color:var(--g);animation:spin 1s linear infinite"></div><p class="mut" style="text-align:center">Creando tu imagen…</p>');
   try{storyView(await makeStory(act),act)}catch(err){console.error(err);toast('No se pudo crear la imagen');closeSheet()}
 }
