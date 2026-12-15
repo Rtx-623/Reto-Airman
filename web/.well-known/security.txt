@@ -1,0 +1,5 @@
+# Si encuentras un problema de seguridad en AIRMAN, avísanos en privado.
+Contact: https://github.com/Rtx-623/Reto-Airman/security/advisories/new
+Expires: 2027-12-15T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://airman-seven.vercel.app/.well-known/security.txt
