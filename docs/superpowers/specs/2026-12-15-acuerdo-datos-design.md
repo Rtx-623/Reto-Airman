@@ -16,13 +16,13 @@ Escuela de Oficiales de la Fuerza Aérea del Perú (EOFAP) · Av. Jorge Chávez 
 - **Google, cuentas existentes y cambio de versión:** pantalla «Antes de empezar» (o «Actualizamos el acuerdo») con las mismas casillas, una sola vez.
 - **Texto:** «Resumen en 1 minuto» en lenguaje simple + Política de privacidad + Términos de uso. También en `/privacidad.html` (pública) y en el pie del inicio de sesión.
 - **Sin autorización de salud:** antes de seguir, un aviso explica qué pasa (se borran peso, talla, edad y sexo; la sección «Tu cuerpo y nutrición» queda bloqueada; se puede autorizar después). La sección muestra «Necesita tu autorización».
-- **Mi perfil → Privacidad y datos:** estado de la autorización de salud (Quitar/Autorizar, con aviso antes de borrar), leer los textos y **Eliminar mi cuenta**: aviso con todo lo que se pierde y que no se puede deshacer → verificar identidad (contraseña, o Google si la cuenta es de Google) → confirmación final.
+- **Mi perfil → Privacidad y datos:** estado de la autorización de salud (Quitar/Autorizar, con aviso antes de borrar), leer los textos y **Eliminar mi cuenta**: aviso con todo lo que se pierde y que no se puede deshacer → **código de 6 dígitos enviado al correo** de la cuenta (para todos, también Google; pedido del usuario) → confirmación final.
 
 ## Reglas
 - Casillas nunca premarcadas. Sin la obligatoria no se crea la cuenta ni se entra.
 - La base guarda versión, fecha de aceptación y de autorización de salud, y un historial de cambios.
 - Quitar la autorización de salud borra esos datos en el celular y en la nube (lo hace la base, no solo la app), y la app deja de subirlos.
-- Eliminar la cuenta borra todo (perfil, progreso, resultados, batallón) y exige haber verificado identidad en los últimos 10 minutos: lo comprueba la base con el `amr` del token.
+- Eliminar la cuenta borra todo (perfil, progreso, resultados, batallón) y exige haber ingresado el código del correo en los últimos 10 minutos: la base lo comprueba con el `amr` del token (método `otp`); la contraseña o Google solos no bastan. Requiere la plantilla «Magic Link» con `{{ .Token }}` (GUIA, paso 3b).
 - Si el script de la base no está instalado, la app sigue funcionando como antes (sin pantalla de acuerdo).
 - Los textos los debe revisar el área legal de la EOFAP antes de publicar.
 

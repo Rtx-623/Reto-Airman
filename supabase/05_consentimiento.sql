@@ -9,8 +9,11 @@
 -- · Nadie escribe directo en estas tablas: solo con las funciones de abajo.
 -- · Quitar la autorización de salud borra esos datos de la nube.
 -- · delete_my_account(): el postulante elimina su cuenta y todo lo
---   suyo (en cascada). Exige haber confirmado su identidad (contraseña
---   o Google) en los últimos 10 minutos: lo comprueba el token (amr).
+--   suyo (en cascada). Exige haber ingresado el CÓDIGO enviado a su
+--   correo en los últimos 10 minutos: lo comprueba el token (amr = otp).
+--   La contraseña o Google solos no bastan.
+-- · Requisito en Supabase → Authentication → Email Templates → «Magic Link»:
+--   el correo debe incluir el código {{ .Token }} (ver GUIA).
 -- =====================================================================
 
 create table if not exists public.consents (
@@ -103,10 +106,12 @@ declare
   last_auth bigint;
 begin
   if u is null then raise exception 'Necesitas iniciar sesión'; end if;
+  -- solo cuenta el código enviado al correo (otp / magiclink)
   select max((e ->> 'timestamp')::bigint) into last_auth
-    from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) e;
+    from jsonb_array_elements(coalesce(auth.jwt() -> 'amr', '[]'::jsonb)) e
+   where e ->> 'method' in ('otp', 'magiclink');
   if last_auth is null or last_auth < extract(epoch from now())::bigint - 600 then
-    raise exception 'Vuelve a confirmar que eres tú para eliminar tu cuenta' using errcode = '42501';
+    raise exception 'Confirma con el código enviado a tu correo para eliminar tu cuenta' using errcode = '42501';
   end if;
   delete from auth.users where id = u;
 end $$;

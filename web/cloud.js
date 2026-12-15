@@ -399,7 +399,6 @@
       save();
       if (!cloud || !Object.keys(cloud).length) toast(`${ic('target', 16)} ¡Bienvenido, ${esc(short(PROF.full_name))}!`);
       resumeGoogleNick();
-      resumeGoogleDelete();
     } catch (ex) {
       ME = null; view('login', tr(ex));
     } finally { entering = false; }
@@ -585,7 +584,7 @@
      · Google, cuentas existentes y versión nueva del texto: pantalla «Antes de empezar».
      · La salud es opcional: si no se autoriza o se quita, se avisa antes y se borran
        peso, talla, edad y sexo (la base también los borra de la nube).
-     · Eliminar la cuenta: aviso → verificar identidad → confirmación final. */
+     · Eliminar la cuenta: aviso → código enviado al correo → confirmación final. */
   const NOT_INSTALLED = (e) => ['PGRST205', 'PGRST202', '42P01', '42883'].includes(e?.code);
 
   const consentBoxes = () => window.LEGAL ? `
@@ -742,7 +741,6 @@
   }
 
   /* ---------- eliminar la cuenta ---------- */
-  const DEL_PENDING = 'airman-borrar-pendiente';
   function deleteAccount() {
     const m = centerBox(`<div style="font-size:34px;line-height:1">⚠️</div>
       <h4 style="margin:10px 0 6px;font-size:17px">¿Eliminar tu cuenta?</h4>
@@ -756,76 +754,75 @@
       <button class="btn danger" data-go>Continuar</button>
       <button class="btn dark" data-no>Cancelar</button>`);
     m.querySelector('[data-no]').onclick = () => m.remove();
-    m.querySelector('[data-go]').onclick = () => { m.remove(); googleOnly() ? deleteGoogle() : deletePassword(); };
+    m.querySelector('[data-go]').onclick = () => { m.remove(); deleteEmail(); };
   }
 
-  function deletePassword() {
+  // Paso 1: código enviado al correo de la cuenta (para todos: correo o Google).
+  // La base solo elimina si el token dice que se ingresó ese código hace menos de 10 minutos.
+  function deleteEmail() {
     const email = PROF.email || ME.email;
-    openSheet(head('users', 'Eliminar mi cuenta', 'Paso 1 de 2 · verifica que eres tú'), `
-      <form class="pf auth-like" id="dlf" novalidate>
-        <label>Contraseña de tu cuenta</label><input name="pass" type="password" required minlength="6" autocomplete="current-password">
-        <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin-bottom:10px"></div>
-        <button class="btn danger" type="submit">Verificar</button>
-        <button class="btn dark" type="button" id="dlCancel" style="margin-top:10px">Cancelar</button></form>`);
-    const form = document.getElementById('dlf'), err = form.querySelector('.err');
-    document.getElementById('dlCancel').onclick = () => document.getElementById('meBtn').click();
+    let wait = 0, timer = null;
+    openSheet(head('users', 'Eliminar mi cuenta', 'Paso 1 de 2 · confirma con tu correo'), `
+      <div class="mut" style="font-size:13px;line-height:1.55;margin-bottom:14px">Para comprobar que eres tú, enviaremos un <b>código</b> a <b>${esc(email)}</b>. Ábrelo en tu correo y escríbelo aquí.</div>
+      <form class="pf" id="dlf" novalidate>
+        <button class="btn" type="button" id="dlSend">Enviar código a mi correo</button>
+        <div id="dlStep" hidden style="margin-top:14px">
+          <label>Código del correo</label><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Ej. 123456" style="letter-spacing:.3em;text-align:center;font-size:20px">
+          <button class="btn danger" type="submit">Verificar código</button>
+          <div class="mut" style="font-size:12px;text-align:center;margin-top:10px">¿No llegó? Revisa la carpeta de spam o <a id="dlAgain" style="color:var(--g);cursor:pointer">envíalo de nuevo</a>.</div>
+        </div>
+        <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin:10px 0"></div>
+        <button class="btn dark" type="button" id="dlCancel">Cancelar</button></form>`);
+    const form = document.getElementById('dlf'), err = form.querySelector('.err'), sendB = document.getElementById('dlSend'), again = document.getElementById('dlAgain');
+    document.getElementById('dlCancel').onclick = () => { clearInterval(timer); document.getElementById('meBtn').click(); };
+    const tick = () => {
+      wait--;
+      again.textContent = wait > 0 ? `envíalo de nuevo (${wait} s)` : 'envíalo de nuevo';
+      sendB.textContent = wait > 0 ? `Código enviado · reenviar en ${wait} s` : 'Reenviar código';
+      sendB.disabled = wait > 0;
+      if (wait <= 0) clearInterval(timer);
+    };
+    const send = async () => {
+      if (wait > 0) return;
+      sendB.disabled = true; err.textContent = '';
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error) {
+        err.textContent = /rate|security purposes|too many/i.test(error.message)
+          ? 'Se enviaron demasiados correos. Espera unos minutos y vuelve a intentarlo.' : tr(error);
+        sendB.disabled = false; return;
+      }
+      document.getElementById('dlStep').hidden = false;
+      form.code.focus();
+      toast(`${ic('check', 16)} Te enviamos un código a tu correo.`);
+      wait = 60; clearInterval(timer); timer = setInterval(tick, 1000); tick();
+    };
+    sendB.onclick = send;
+    again.onclick = send;
     form.onsubmit = async (e) => {
       e.preventDefault();
-      const pass = form.pass.value, btn = form.querySelector('[type=submit]');
-      if (pass.length < 6) { err.textContent = 'Escribe la contraseña de tu cuenta.'; return; }
+      const code = form.code.value.replace(/\D/g, ''), btn = form.querySelector('[type=submit]');
+      if (code.length < 6) { err.textContent = 'Escribe el código de 6 dígitos que llegó a tu correo.'; return; }
       const rec = lockFor(email);
       if (rec.until && Date.now() < rec.until) { err.textContent = `⛔ Demasiados intentos fallidos. Vuelve a intentar en ${leftTime(rec.until)}.`; return; }
       btn.disabled = true; err.textContent = '';
-      try {
-        const { error } = await sb.auth.signInWithPassword({ email, password: pass });
-        if (error) {
-          if (error.message !== 'Invalid login credentials') throw error;
-          const fails = (rec.fails || 0) + 1;
-          if (fails >= MAX_TRIES) {
-            setLock(email, { fails: 0, until: Date.now() + LOCK_MS });
-            err.textContent = `⛔ Superaste los ${MAX_TRIES} intentos. Cuenta bloqueada por ${Math.round(LOCK_MS / 60000)} min.`;
-          } else {
-            setLock(email, { fails, until: 0 });
-            const left = MAX_TRIES - fails;
-            err.textContent = `Contraseña incorrecta. Te queda${left === 1 ? '' : 'n'} ${left} intento${left === 1 ? '' : 's'}.`;
-          }
-          btn.disabled = false; return;
+      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
+      if (error) {
+        const fails = (rec.fails || 0) + 1;
+        if (fails >= MAX_TRIES) {
+          setLock(email, { fails: 0, until: Date.now() + LOCK_MS });
+          err.textContent = `⛔ Superaste los ${MAX_TRIES} intentos. Espera ${Math.round(LOCK_MS / 60000)} min y pide un código nuevo.`;
+        } else {
+          setLock(email, { fails, until: 0 });
+          const left = MAX_TRIES - fails;
+          err.textContent = `Código incorrecto o vencido. Te queda${left === 1 ? '' : 'n'} ${left} intento${left === 1 ? '' : 's'}.`;
         }
-        setLock(email, null);
-        closeSheet();
-        confirmDelete('Contraseña verificada');
-      } catch (ex) { err.textContent = tr(ex); btn.disabled = false; }
+        btn.disabled = false; return;
+      }
+      setLock(email, null);
+      clearInterval(timer);
+      closeSheet();
+      confirmDelete('Correo verificado');
     };
-  }
-
-  function deleteGoogle() {
-    openSheet(head('users', 'Eliminar mi cuenta', 'Paso 1 de 2 · verifica que eres tú'), `
-      <div class="mut" style="font-size:13px;line-height:1.55;margin-bottom:14px">Entraste con Google, así que confirmarás que eres tú eligiendo tu cuenta de Google (<b>${esc(PROF.email || ME.email)}</b>). Al volver te pediremos una última confirmación.</div>
-      <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin-bottom:10px"></div>
-      <button class="btn" id="dlG" style="background:#fff;color:#1f1f1f">${G_ICON} Confirmar con Google</button>
-      <button class="btn dark" id="dlCancel" style="margin-top:10px">Cancelar</button>`);
-    document.getElementById('dlCancel').onclick = () => document.getElementById('meBtn').click();
-    document.getElementById('dlG').onclick = async (e) => {
-      e.target.disabled = true;
-      try {
-        await push();
-        sessionStorage.setItem(DEL_PENDING, JSON.stringify({ uid: ME.id, t: Date.now() }));
-        const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT, queryParams: { prompt: 'select_account' } } });
-        if (error) throw error;
-      } catch (ex) { sessionStorage.removeItem(DEL_PENDING); document.querySelector('#shBody .err').textContent = tr(ex); e.target.disabled = false; }
-    };
-  }
-
-  // Al volver de Google: solo sigue si es la MISMA cuenta, recién confirmada y hace menos de 10 min.
-  function resumeGoogleDelete() {
-    let p = null; try { p = JSON.parse(sessionStorage.getItem(DEL_PENDING)); } catch (e) {}
-    sessionStorage.removeItem(DEL_PENDING);
-    if (!p) return;
-    if (!BACK_FROM_OAUTH || OAUTH_ERROR || Date.now() - p.t > 10 * 60000) {
-      return toast(`${ic('x', 16)} No se confirmó con Google. Tu cuenta no se eliminó.`);
-    }
-    if (p.uid !== ME.id) return toast(`${ic('x', 16)} Elegiste otra cuenta de Google. No se eliminó ninguna cuenta.`);
-    confirmDelete('Cuenta de Google verificada');
   }
 
   function confirmDelete(ok) {

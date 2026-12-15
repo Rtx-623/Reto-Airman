@@ -14,11 +14,11 @@ begin
   raise exception 'FALLA: % (no dio error)', msg;
 end $$;
 grant execute on all functions in schema pg_temp to public;
--- Entra como u; amr_age = hace cuántos segundos se identificó (null = sin amr en el token)
-create or replace function pg_temp.as_user(u uuid, amr_age int default 3600) returns void language sql as $$
+-- Entra como u; amr_age = hace cuántos segundos se identificó (null = sin amr en el token); how = método
+create or replace function pg_temp.as_user(u uuid, amr_age int default 3600, how text default 'password') returns void language sql as $$
   select set_config('request.jwt.claim.sub', u::text, false),
          set_config('request.jwt.claims', case when amr_age is null then json_build_object('sub', u)::text
-           else json_build_object('sub', u, 'amr', json_build_array(json_build_object('method', 'password',
+           else json_build_object('sub', u, 'amr', json_build_array(json_build_object('method', how,
              'timestamp', extract(epoch from now())::bigint - amr_age)))::text end, false); $$;
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -95,10 +95,17 @@ select pg_temp.ok((select count(*) >= 5 from public.consent_log), 'el staff pued
 
 -- ---------- Eliminar la cuenta ----------
 select pg_temp.as_user(:B, null);
-select pg_temp.raises('select public.delete_my_account()', 'confirmar', 'sin identificación en el token no se elimina');
-select pg_temp.as_user(:B, 900);
-select pg_temp.raises('select public.delete_my_account()', 'confirmar', 'identificado hace más de 10 minutos no se elimina');
-select pg_temp.as_user(:B, 30);
+select pg_temp.raises('select public.delete_my_account()', 'código', 'sin identificación en el token no se elimina');
+select pg_temp.as_user(:B, 30, 'password');
+select pg_temp.raises('select public.delete_my_account()', 'código', 'con contraseña reciente no basta: hace falta el código del correo');
+select pg_temp.as_user(:B, 30, 'oauth');
+select pg_temp.raises('select public.delete_my_account()', 'código', 'con Google reciente no basta: hace falta el código del correo');
+select pg_temp.as_user(:B, 900, 'otp');
+select pg_temp.raises('select public.delete_my_account()', 'código', 'código del correo de hace más de 10 minutos no sirve');
+reset role;
+select pg_temp.ok(exists (select 1 from auth.users where id = :B), 'los intentos rechazados no borran nada');
+set role authenticated;
+select pg_temp.as_user(:B, 30, 'otp');
 select public.delete_my_account();
 reset role;
 select pg_temp.ok(not exists (select 1 from auth.users where id = :B)
