@@ -22,6 +22,11 @@ AIRMAN es una web/PWA. Strava abre Historias con un toque porque es app nativa r
   - En la computadora: los destinos guardan la imagen y avisan que publicar en historias se hace desde el celular.
 - La carrera libre sigue pidiendo km y tiempo antes; la foto pasa a la pantalla de compartir.
 
+## Ajuste tras probar en un celular (aprobado)
+- **Android, botón Historia:** guarda la imagen y abre directo la cámara de Historias de Instagram (`intent://story-camera`); el postulante elige la imagen en la galería, donde aparece primera. Así no tiene que buscar Instagram en el menú.
+- **iPhone:** sigue el menú de compartir (la web guarda en «Archivos», no en «Fotos», y Instagram no la vería).
+- WhatsApp no tiene acceso directo a «Mi estado»: sigue el menú.
+
 ## Reglas
 - La imagen solo lleva el entrenamiento, el rango, la fecha y @eofap. Nunca nombre, peso ni datos del cuerpo.
 - La foto no sale del celular: se usa solo para dibujar la imagen.
