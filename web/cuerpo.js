@@ -298,7 +298,7 @@ function runSession(i) {
       const nx = runNext(), w = runWhen();
       $('#shBody').innerHTML = `<div class="result">${ring(nx, RUN_PLAN.length, `${nx}/${RUN_PLAN.length}`, 150, 9)}<h2>${kmTxt(km)} km completados</h2><p class="mut">${nx < RUN_PLAN.length ? `Próxima sesión: ${kmTxt(RUN_PLAN[nx][0])} km${w ? `, desde el ${w.toLocaleDateString('es-PE', { weekday: 'long' })}` : ''}` : 'Terminaste el plan. Ya puedes rendir la prueba de 2400 m.'}</p>
         <div class="kpis" style="${S.body ? '' : 'grid-template-columns:1fr 1fr'}"><div class="kpi"><b>${fmtTime(sec)}</b><small>Tiempo</small></div><div class="kpi"><b>${paceOf(km, sec)}</b><small>Ritmo /km</small></div>${S.body ? `<div class="kpi"><b>≈${kcalRun(S.body.kg, km)}</b><small>kcal</small></div>` : ''}</div>
-        <button class="btn igbtn" id="ig2" style="margin-bottom:10px">${ic('camera', 16)} Compartir en Instagram</button><button class="btn dark" id="c2">Ver mi plan</button></div>`;
+        <button class="btn igbtn" id="ig2" style="margin-bottom:10px">${ic('camera', 16)} Compartir</button><button class="btn dark" id="c2">Ver mi plan</button></div>`;
       setTimeout(() => animateIn($('#shBody')), 60); confetti();
       window.BAT && BAT.offer({ kind: 'run', title: 'Plan de carrera', km, seconds: sec });
       $('#ig2').onclick = () => shareRun({ km, sec, saved: true }); $('#c2').onclick = showRunPlan;
