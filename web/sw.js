@@ -11,10 +11,10 @@
    Para forzar una recarga total tras un cambio grande, sube el número
    de CACHE (airman-vN).
    ===================================================================== */
-const CACHE = 'airman-v3';
+const CACHE = 'airman-v4';
 const SHELL = [
   './', './index.html', './config.js', './ranks.js', './cuerpo.js',
-  './batallon.js', './cloud.js', './manifest.json', './icon.svg', './logo-eofap.png',
+  './batallon.js', './legal.js', './cloud.js', './privacidad.html', './manifest.json', './icon.svg', './logo-eofap.png',
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 
