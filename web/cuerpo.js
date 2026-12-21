@@ -197,8 +197,14 @@ function trainToday() {
 }
 const fzaTxt = () => (S.body ? `≈${kcalFza(S.body.kg)}` : '');
 
+/* ---------- Autorización de datos de salud (acuerdo de datos, en cloud.js) ---------- */
+// Sin la autorización, la sección queda bloqueada y no se piden ni guardan peso, talla, edad ni sexo.
+const healthOk = () => !window.healthOk || window.healthOk();
+const askHealth = () => window.askHealth && window.askHealth();
+
 /* ---------- Tarjetas en Escuadrón Fit ---------- */
 function bodyCard() {
+  if (!healthOk()) return `<div class="card tap" style="margin-top:12px" data-act="body"><div class="row"><div class="ico">${ic('heart', 22)}</div><div style="flex:1"><h4>Tu cuerpo y nutrición</h4><div class="mut">🔒 Necesita tu autorización para usar tus datos de salud. Toca para autorizar.</div></div></div></div>`;
   const b = S.body;
   if (!b) return `<div class="card tap" style="margin-top:12px" data-act="body"><div class="row"><div class="ico">${ic('heart', 22)}</div><div style="flex:1"><h4>Tu cuerpo y nutrición</h4><div class="mut">Ingresa tu talla y peso para ver tu IMC, tus calorías y tus comidas del día</div></div>${ic('chev', 18)}</div></div>`;
   const p = kcalPlan(b, trainToday());
@@ -214,6 +220,7 @@ function runCard() {
 
 /* ---------- Formulario ---------- */
 function bodyForm() {
+  if (!healthOk()) return askHealth();
   clearT(); const b = S.body || {};
   openSheet(head('heart', 'Tus datos', 'Para calcular tu IMC y tus calorías'), `
     <form class="bf" id="bf" novalidate>
@@ -234,6 +241,7 @@ function bodyForm() {
 
 /* ---------- Pantalla de resultados ---------- */
 function showBody() {
+  if (!healthOk()) return askHealth();
   if (!S.body) return bodyForm();
   clearT(); const b = S.body, v = imcOf(b.kg, b.cm), T = trainToday(), p = kcalPlan(b, T), cat = p.cat, goal = cat && nextGoal(b.kg, b.cm), [lo, hi] = okRange(b.cm);
   const pos = Math.max(1, Math.min(99, (v - 15) / 20 * 100)), mi = menuIdx(b, dkey()), menu = dayMenu(p.total, mi);

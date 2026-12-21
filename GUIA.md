@@ -30,7 +30,8 @@
 4. Repite con `supabase/02_admin_v2.sql` (5 alternativas, dificultad y avisos).
 5. Repite con `supabase/03_nickname.sql` (nickname público: el ranking muestra solo el nickname, nunca el nombre ni el correo).
 6. Repite con `supabase/04_batallon.sql` (Mi Batallón: amigos, muro con ¡Arriba! y retos). Supabase avisará de "operaciones destructivas": es normal, confirma.
-7. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`, `friendships`, `activities`, `kudos`, `challenges`.
+7. Repite con `supabase/05_consentimiento.sql` (acuerdo de tratamiento de datos y eliminar cuenta). Luego haz el **Paso 3b**.
+8. Comprueba en **Table Editor** que existen: `profiles`, `progress`, `questions` (con 27 preguntas), `attempts`, `fitness_results`, `announcements`, `friendships`, `activities`, `kudos`, `challenges`, `consents`, `consent_log`.
 
 > En tu proyecto AIRMAN EOFAP ya están ejecutados `schema.sql`, `02_admin_v2.sql` y `03_nickname.sql`. **Falta ejecutar `04_batallon.sql`** antes de publicar la versión con Mi Batallón. (Si la app se publica antes, Mi Batallón simplemente no aparece; nada se rompe.)
 >
@@ -42,6 +43,22 @@ Menú → **Authentication** → **URL Configuration**:
 - **Redirect URLs** → *Add URL*: `https://voluble-pony-7f6558.netlify.app/**`
 
 (Si cambias el nombre del sitio en Netlify, actualiza estos dos campos.)
+
+## Paso 3b · Código por correo para eliminar la cuenta
+Para eliminar su cuenta, el postulante escribe un **código de 6 dígitos** que le llega al correo (la base lo exige: ni la contraseña ni Google bastan). Para que el correo traiga el código y no solo un enlace:
+
+Menú → **Authentication** → **Emails** → **Templates** → **Magic Link**, y reemplaza el contenido por:
+
+```html
+<h2>Código de verificación de AIRMAN</h2>
+<p>Usa este código para confirmar que eres tú:</p>
+<p style="font-size:28px;letter-spacing:6px"><b>{{ .Token }}</b></p>
+<p>Vence en unos minutos. Si no lo pediste, ignora este correo: nadie puede usarlo sin tu celular.</p>
+```
+
+Asunto sugerido: `Tu código de AIRMAN`. Guarda.
+
+> Con el correo gratis de Supabase solo salen **2 correos por hora en todo el proyecto** (incluye los de confirmar cuenta). Para el lanzamiento configura un SMTP propio (ver «Antes de lanzar»).
 
 ## Paso 4 · Copiar las claves a `config.js`
 Menú → **Project Settings** → **API** (o botón **Connect** arriba):

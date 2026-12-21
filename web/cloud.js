@@ -18,6 +18,9 @@
   window.sb = sb;
   const REDIRECT = location.origin + location.pathname;
   let ME = null, PROF = null, entering = false, syncT = null, lastRank = 0;
+  // Acuerdo de datos: CONSENT_ON es false si la base aún no tiene el script 05 (todo sigue como antes)
+  let CONSENT = null, CONSENT_ON = false;
+  window.healthOk = () => !CONSENT_ON || !!(CONSENT && CONSENT.health);
   let inRecovery = /type=recovery/.test(location.hash);
 
   /* ---------- estilos de la pantalla de ingreso ---------- */
@@ -55,7 +58,21 @@
     box-shadow:0 24px 70px rgba(0,0,0,.55);text-align:center;font-size:14px;line-height:1.55;animation:cmPop .25s cubic-bezier(.2,.8,.2,1)}
   .cm .box .btn{margin-top:10px}
   @keyframes cmIn{from{opacity:0}to{opacity:1}}
-  @keyframes cmPop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}`;
+  @keyframes cmPop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+  .ck,.auth .ck{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:12.5px;line-height:1.5;color:#cfdfe9;cursor:pointer}
+  .ck input,.auth .ck input{flex:none;width:20px;height:20px;margin:1px 0 0;padding:0;accent-color:var(--g);box-shadow:none}
+  .ck a,.auth .foot a,.sheet a[data-doc],.cm a{color:var(--g);cursor:pointer}
+  .auth .lgsum{max-height:210px;overflow-y:auto;font-size:12.5px;line-height:1.5;color:#cfdfe9;padding:4px 14px 4px 6px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+  .lg-sum{padding-left:18px;margin:8px 0}.lg-sum li{margin-bottom:7px}
+  .lg-box{background:rgba(66,180,250,.08);border:1px solid rgba(66,180,250,.25);border-radius:12px;padding:10px 12px}
+  .cm .box ul{text-align:left;padding-left:18px;margin:10px 0}.cm .box li{margin-bottom:5px}
+  .cm .btn.danger,.btn.danger{background:rgba(255,80,80,.14);color:#ff8a8a;border:1px solid rgba(255,80,80,.4);box-shadow:none}
+  .lgm{position:absolute;inset:0;z-index:95;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f2a58,#081936 55%,#06132b);animation:cmIn .2s}
+  .lgm .hd{display:flex;align-items:center;gap:10px;padding:calc(18px + env(safe-area-inset-top)) 18px 12px;border-bottom:1px solid var(--line)}
+  .lgm .hd b{flex:1;font-size:16px}
+  .lgm .bd{flex:1;overflow-y:auto;padding:6px 20px 30px;font-size:13.5px;line-height:1.6;color:#d3e2ec}
+  .lgm h3{font-size:14.5px;margin:18px 0 6px;color:var(--text)}
+  .lgm a{color:var(--g)}`;
   document.head.appendChild(st);
 
   const ov = document.createElement('div');
@@ -189,7 +206,7 @@
       <button type="button" class="btn gbtn" id="gBtn"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#347ca8" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continuar con Google</button>` : '';
 
   const AUTH_TOP = `<img class="logo" src="logo-eofap.png" alt="Escudo de la EOFAP" onerror="this.onerror=null;this.src='icon.svg';this.classList.add('fallback')"><h1>AIRMAN</h1><div class="sub">Preparación para postulantes EOFAP</div>`;
-  const AUTH_FOOT = `<div class="foot">«Siempre Arriba»</div>`;
+  const AUTH_FOOT = `<div class="foot">${window.LEGAL ? '<a data-doc="privacidad">Privacidad</a> · <a data-doc="terminos">Términos de uso</a><br>' : ''}«Siempre Arriba»</div>`;
 
   function view(v, msg = '') {
     ov.classList.remove('out');
@@ -208,7 +225,8 @@
                ${nickField()}
                <label>Correo<input name="email" type="email" autocomplete="email" required></label>
                <label>Fecha de nacimiento<input name="birth" type="date" required max="${hoyISO()}"></label>
-               <label>Contraseña (mínimo 6 caracteres)<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>`,
+               <label>Contraseña (mínimo 6 caracteres)<input name="pass" type="password" autocomplete="new-password" required minlength="6"></label>
+               ${consentBoxes()}`,
                l: `<span></span><a data-v="login">Ya tengo cuenta</a>` },
       reset: { t: 'Enviar enlace', f: `<label>Correo de tu cuenta<input name="email" type="email" autocomplete="email" required></label>`,
                l: `<span></span><a data-v="login">Volver</a>` },
@@ -263,10 +281,14 @@
           if (m === null) { err.textContent = 'Ingresa una fecha de nacimiento válida.'; btn.disabled = false; return; }
           if (m < MIN_MESES) { err.textContent = 'Debes tener al menos 14 años para participar.'; btn.disabled = false; return; }
           if (m > MAX_MESES) { err.textContent = 'La edad máxima para participar es 21 años y 11 meses.'; btn.disabled = false; return; }
+          // Acuerdo de datos: los términos son obligatorios; la salud es opcional (con aviso)
+          if (window.LEGAL && !d.terms) { err.textContent = 'Para crear tu cuenta debes aceptar los Términos de uso y la Política de privacidad.'; btn.disabled = false; return; }
+          if (window.LEGAL && !d.health && !(await noHealthWarn(false))) { btn.disabled = false; return; }
           const nick = d.nick.trim();
           const bad = await nickCheck(nick);
           if (bad) { showNickErr(err, form.querySelector('[name=nick]'), bad); btn.disabled = false; return; }
-          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim(), nickname: nick, birthdate: d.birth }, emailRedirectTo: REDIRECT } });
+          const consent = window.LEGAL ? { version: LEGAL.version, health: !!d.health, at: new Date().toISOString() } : undefined;
+          const { data, error } = await sb.auth.signUp({ email: d.email.trim(), password: d.pass, options: { data: { full_name: d.name.trim(), nickname: nick, birthdate: d.birth, consent }, emailRedirectTo: REDIRECT } });
           if (error) throw error;
           if (!data.session) return view('check', d.email.trim());
         } else if (v === 'nick') {
@@ -327,6 +349,7 @@
   async function push() {
     if (!ME) return;
     const { tab, ...data } = S;
+    if (!window.healthOk()) delete data.body;            // sin autorización, los datos de salud no se suben
     const { error } = await sb.from('progress').upsert({
       user_id: ME.id, data, points: cloudPts(), answered: S.answered, correct: S.correct, updated_at: new Date().toISOString()
     });
@@ -346,6 +369,8 @@
     try {
       // portón de edad: debe cumplir 14 a 21 años 11 meses antes de cargar nada
       if (!(await ageGate(user))) { entering = false; return; }
+      // acuerdo de datos: aceptarlo antes de cargar nada
+      if (!(await consentGate(user))) { entering = false; return; }
       ME = user;
       KEY = 'radar-eofap-v2:' + user.id;
       const [p, g] = await Promise.all([
@@ -362,6 +387,7 @@
       let local = null; try { local = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
       const base = cloud && Object.keys(cloud).length ? cloud : local || {};
       S = Object.assign(fresh(), base, { tab: S.tab || 'radar' });
+      if (!window.healthOk() && S.body) delete S.body;     // sin autorización: se borran del celular
       rollover();
       await Promise.all([loadQuestions(), refreshRank(true), loadNews()]);
       const btn = document.getElementById('meBtn');
@@ -393,7 +419,9 @@
         <label>Ciudad</label><input name="city" value="${esc(PROF.city || '')}" maxlength="40" placeholder="Ej. Lima">
         <button class="btn" type="submit">Guardar cambios</button></form>
       ${staff ? `<a class="btn ghost" style="margin-top:12px;text-decoration:none" href="admin.html">${ic('chart', 16)} Panel de administración</a>` : ''}
-      <button class="btn dark" style="margin-top:12px" id="logout">Cerrar sesión</button>`);
+      ${privacyCard()}
+      <button class="btn dark" style="margin-top:12px" id="logout">Cerrar sesión</button>
+      ${CONSENT_ON ? '<button class="btn danger" style="margin-top:10px" id="delAcc">Eliminar mi cuenta</button>' : ''}`);
     document.getElementById('pf').onsubmit = async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
@@ -413,6 +441,10 @@
       m.querySelector('[data-ok]').onclick = () => m.remove();
     };
     document.getElementById('logout').onclick = async () => { await push(); await sb.auth.signOut(); location.reload(); };
+    const hl = document.getElementById('hlBtn');
+    if (hl) hl.onclick = () => (window.healthOk() ? revokeHealth() : window.askHealth());
+    const del = document.getElementById('delAcc');
+    if (del) del.onclick = deleteAccount;
   };
 
   /* ---------- ventana emergente centrada ---------- */
@@ -545,6 +577,282 @@
       toast(`${ic('check', 16)} Ahora eres @${esc(nick)}`);
     };
   }
+
+  /* =================== ACUERDO DE DATOS (Ley N.° 29733) ===================
+     · Al registrarse con correo: casillas en el formulario (se guardan en la cuenta
+       y se registran en la base al primer ingreso).
+     · Google, cuentas existentes y versión nueva del texto: pantalla «Antes de empezar».
+     · La salud es opcional: si no se autoriza o se quita, se avisa antes y se borran
+       peso, talla, edad y sexo (la base también los borra de la nube).
+     · Eliminar la cuenta: aviso → código enviado al correo → confirmación final. */
+  const NOT_INSTALLED = (e) => ['PGRST205', 'PGRST202', '42P01', '42883'].includes(e?.code);
+
+  const consentBoxes = () => window.LEGAL ? `
+    <label class="ck"><input type="checkbox" name="terms"><span>${LEGAL.terminosLabel}</span></label>
+    <label class="ck"><input type="checkbox" name="health"><span>${LEGAL.saludLabel}</span></label>` : '';
+
+  // Texto completo en una ventana encima de todo (no se pierde lo escrito en el formulario)
+  function docModal(kind) {
+    if (!window.LEGAL) return;
+    const m = document.createElement('div');
+    m.className = 'lgm';
+    const body = kind === 'privacidad' ? `<h3>${LEGAL.titulos.resumen}</h3>${LEGAL.resumen}${LEGAL.privacidad}` : LEGAL[kind];
+    m.innerHTML = `<div class="hd" role="dialog" aria-modal="true"><b>${LEGAL.titulos[kind]}</b>
+      <button type="button" class="btn dark" style="width:auto;height:38px;padding:0 16px">Cerrar</button></div>
+      <div class="bd">${body}<p class="mut" style="font-size:12px;margin-top:18px">Versión ${LEGAL.version}</p></div>`;
+    m.querySelector('.hd button').onclick = () => m.remove();
+    document.getElementById('phone').appendChild(m);
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-doc]');
+    if (!a) return;
+    e.preventDefault();          // evita que el enlace marque la casilla
+    docModal(a.dataset.doc);
+  });
+
+  // Aviso cuando no se autoriza la salud. Devuelve true si decide continuar sin autorizar.
+  function noHealthWarn(hadData) {
+    return new Promise((ok) => {
+      const m = centerBox(`<div style="font-size:34px;line-height:1">⚠️</div>
+        <h4 style="margin:10px 0 6px;font-size:17px">Sin autorización de datos de salud</h4>
+        <div style="text-align:left">Si continúas sin autorizarlo:
+          <ul>${hadData ? '<li>Se <b>borrarán</b> tu peso, talla, edad y sexo guardados, en tu celular y en la nube.</li>' : ''}
+            <li>La sección <b>«Tu cuerpo y nutrición»</b> quedará bloqueada.</li>
+            <li>No se calcularán tu IMC, tus calorías ni tu plan de comidas.</li>
+            <li>Todo lo demás de AIRMAN funciona igual.</li></ul>
+          Puedes autorizarlo después desde <b>Mi perfil</b>.</div>
+        <button class="btn ${hadData ? 'danger' : ''}" data-go>${hadData ? 'Sí, borrar mis datos de salud' : 'Continuar sin autorizar'}</button>
+        <button class="btn dark" data-back>Volver</button>`);
+      m.querySelector('[data-go]').onclick = () => { m.remove(); ok(true); };
+      m.querySelector('[data-back]').onclick = () => { m.remove(); ok(false); };
+    });
+  }
+
+  // ¿Tiene datos de salud guardados (en el celular o en la nube)?
+  async function hasBodyData(uid) {
+    try { if (JSON.parse(localStorage.getItem('radar-eofap-v2:' + uid))?.body) return true; } catch (e) {}
+    const { data } = await sb.from('progress').select('data').eq('user_id', uid).maybeSingle();
+    return !!data?.data?.body;
+  }
+
+  async function consentGate(user) {
+    if (!window.LEGAL) return true;
+    const { data, error } = await sb.from('consents').select('version,health').eq('user_id', user.id).maybeSingle();
+    if (error) {
+      if (NOT_INSTALLED(error)) { CONSENT_ON = false; return true; }   // la base aún no tiene el script 05
+      throw error;
+    }
+    CONSENT_ON = true;
+    if (data && data.version === LEGAL.version) { CONSENT = data; return true; }
+    // Se registró con correo y ya aceptó en el formulario: se registra ahora, sin volver a preguntar
+    const md = user.user_metadata && user.user_metadata.consent;
+    if (!data && md && md.version === LEGAL.version) {
+      const { error: e2 } = await sb.rpc('consent_accept', { p_version: LEGAL.version, p_health: !!md.health });
+      if (!e2) { CONSENT = { version: LEGAL.version, health: !!md.health }; return true; }
+    }
+    return new Promise((resolve) => askConsent(user, data, resolve));
+  }
+
+  function askConsent(user, prev, resolve) {
+    const upd = !!prev;
+    ov.classList.remove('out');
+    ov.innerHTML = AUTH_TOP + `<form novalidate>
+        <h2 style="font-size:18px;text-align:center;margin:0">${upd ? 'Actualizamos el acuerdo de datos' : 'Antes de empezar'}</h2>
+        <p class="ok" style="text-align:left;margin:0">${upd ? 'Cambiamos cómo explicamos el uso de tus datos. Léelo y acéptalo para seguir usando AIRMAN.'
+          : 'AIRMAN es la app oficial de la EOFAP. Lee cómo cuidamos tus datos y acepta el acuerdo para continuar.'}</p>
+        <div class="lgsum"><b style="display:block;margin:8px 6px 0">${LEGAL.titulos.resumen}</b>${LEGAL.resumen}</div>
+        ${consentBoxes()}
+        <div class="err"></div>
+        <button class="btn" type="submit">Aceptar y continuar</button>
+        <div class="links"><a data-doc="privacidad">Leer la política completa</a><a id="cOut">Cerrar sesión</a></div></form>` + AUTH_FOOT;
+    const form = ov.querySelector('form'), err = form.querySelector('.err'), btn = form.querySelector('[type=submit]');
+    ov.querySelector('#cOut').onclick = () => { resolve(false); sb.auth.signOut(); };
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!form.terms.checked) { err.textContent = 'Para usar AIRMAN debes aceptar los Términos de uso y la Política de privacidad.'; return; }
+      btn.disabled = true; err.textContent = '';
+      const health = form.health.checked;
+      try {
+        if (!health && !(await noHealthWarn(await hasBodyData(user.id)))) { btn.disabled = false; return; }
+        const { error } = await sb.rpc('consent_accept', { p_version: LEGAL.version, p_health: health });
+        if (error) throw error;
+        CONSENT = { version: LEGAL.version, health };
+        view('loading');
+        resolve(true);
+      } catch (ex) { err.textContent = tr(ex); btn.disabled = false; }
+    };
+  }
+
+  // Autorizar la salud (desde «Tu cuerpo y nutrición» o Mi perfil)
+  window.askHealth = () => {
+    if (!CONSENT_ON || !ME) return;
+    const m = centerBox(`<div style="font-size:32px;line-height:1">🩺</div>
+      <h4 style="margin:10px 0 6px;font-size:17px">Autorizar tus datos de salud</h4>
+      <div style="text-align:left">${LEGAL.saludLabel.replace('<b>Opcional:</b> autorizo', 'Autorizo')}
+        <div class="mut" style="font-size:12px;margin-top:8px">Detalles en la <a data-doc="privacidad">Política de privacidad</a>.</div></div>
+      <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);margin-top:8px"></div>
+      <button class="btn" data-yes>Autorizo</button>
+      <button class="btn dark" data-no>Ahora no</button>`);
+    m.querySelector('[data-no]').onclick = () => m.remove();
+    m.querySelector('[data-yes]').onclick = async (e) => {
+      e.target.disabled = true;
+      const { error } = await sb.rpc('consent_health', { p_on: true });
+      if (error) { m.querySelector('.err').textContent = tr(error); e.target.disabled = false; return; }
+      CONSENT.health = true;
+      m.remove();
+      if (document.getElementById('sheet')?.classList.contains('on')) closeSheet(); else render(S.tab);
+      toast(`${ic('check', 16)} Autorización guardada. Ya puedes ingresar tu peso y talla.`);
+    };
+  };
+
+  function privacyCard() {
+    if (!window.LEGAL) return '';
+    const ok = window.healthOk();
+    return `<div class="card" style="margin-top:12px;padding:14px 16px">
+      <div class="mut" style="font-size:12px;margin-bottom:8px">Privacidad y datos</div>
+      ${CONSENT_ON ? `<div class="row between" style="gap:10px"><div style="min-width:0"><b style="font-size:14px">Datos de salud</b>
+          <div class="mut" style="font-size:11.5px;margin-top:2px">${ok ? 'Autorizado: peso, talla, edad y sexo' : 'No autorizado: «Tu cuerpo y nutrición» está bloqueada'}</div></div>
+        <button type="button" class="btn ghost" id="hlBtn" style="width:auto;padding:0 14px;height:38px;font-size:13px;flex:none">${ok ? 'Quitar' : 'Autorizar'}</button></div>` : ''}
+      <div class="row" style="gap:16px;margin-top:10px;font-size:13px;flex-wrap:wrap"><a data-doc="privacidad" href="#">Política de privacidad</a><a data-doc="terminos" href="#">Términos de uso</a></div></div>`;
+  }
+
+  function revokeHealth() {
+    const m = centerBox(`<div style="font-size:34px;line-height:1">⚠️</div>
+      <h4 style="margin:10px 0 6px;font-size:17px">¿Quitar la autorización de tus datos de salud?</h4>
+      <div style="text-align:left">Si la quitas:
+        <ul><li>Se <b>borrarán</b> tu peso, talla, edad y sexo, en tu celular y en la nube.</li>
+          <li>La sección <b>«Tu cuerpo y nutrición»</b> quedará bloqueada.</li>
+          <li>Ya no se calcularán tu IMC, tus calorías ni tu plan de comidas.</li></ul>
+        Puedes volver a autorizarlo cuando quieras, pero tendrás que ingresar tus datos de nuevo.</div>
+      <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);margin-top:8px"></div>
+      <button class="btn danger" data-yes>Sí, quitar y borrar mis datos de salud</button>
+      <button class="btn dark" data-no>Cancelar</button>`);
+    m.querySelector('[data-no]').onclick = () => m.remove();
+    m.querySelector('[data-yes]').onclick = async (e) => {
+      e.target.disabled = true;
+      const { error } = await sb.rpc('consent_health', { p_on: false });
+      if (error) { m.querySelector('.err').textContent = tr(error); e.target.disabled = false; return; }
+      CONSENT.health = false;
+      delete S.body; save();
+      m.remove();
+      document.getElementById('meBtn').click();
+      toast(`${ic('check', 16)} Autorización quitada. Tus datos de salud se borraron.`);
+    };
+  }
+
+  /* ---------- eliminar la cuenta ---------- */
+  function deleteAccount() {
+    const m = centerBox(`<div style="font-size:34px;line-height:1">⚠️</div>
+      <h4 style="margin:10px 0 6px;font-size:17px">¿Eliminar tu cuenta?</h4>
+      <div style="text-align:left">Se borrará <b>para siempre</b>:
+        <ul><li>Tu progreso, tus puntos y tu rango.</li>
+          <li>Tu lugar en el ranking y tu nickname <b>@${esc(PROF.nickname || '—')}</b>.</li>
+          <li>Tu batallón: amigos, publicaciones, «¡Arriba!» y retos.</li>
+          <li>Tus resultados de pruebas físicas y entrenamientos.</li>
+          <li>Tus datos personales y de salud.</li></ul>
+        <b style="color:var(--red)">Esta acción no se puede deshacer.</b></div>
+      <button class="btn danger" data-go>Continuar</button>
+      <button class="btn dark" data-no>Cancelar</button>`);
+    m.querySelector('[data-no]').onclick = () => m.remove();
+    m.querySelector('[data-go]').onclick = () => { m.remove(); deleteEmail(); };
+  }
+
+  // Paso 1: código enviado al correo de la cuenta (para todos: correo o Google).
+  // La base solo elimina si el token dice que se ingresó ese código hace menos de 10 minutos.
+  function deleteEmail() {
+    const email = PROF.email || ME.email;
+    let wait = 0, timer = null;
+    openSheet(head('users', 'Eliminar mi cuenta', 'Paso 1 de 2 · confirma con tu correo'), `
+      <div class="mut" style="font-size:13px;line-height:1.55;margin-bottom:14px">Para comprobar que eres tú, enviaremos un <b>código</b> a <b>${esc(email)}</b>. Ábrelo en tu correo y escríbelo aquí.</div>
+      <form class="pf" id="dlf" novalidate>
+        <button class="btn" type="button" id="dlSend">Enviar código a mi correo</button>
+        <div id="dlStep" hidden style="margin-top:14px">
+          <label>Código del correo</label><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Ej. 123456" style="letter-spacing:.3em;text-align:center;font-size:20px">
+          <button class="btn danger" type="submit">Verificar código</button>
+          <div class="mut" style="font-size:12px;text-align:center;margin-top:10px">¿No llegó? Revisa la carpeta de spam o <a id="dlAgain" style="color:var(--g);cursor:pointer">envíalo de nuevo</a>.</div>
+        </div>
+        <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);text-align:center;margin:10px 0"></div>
+        <button class="btn dark" type="button" id="dlCancel">Cancelar</button></form>`);
+    const form = document.getElementById('dlf'), err = form.querySelector('.err'), sendB = document.getElementById('dlSend'), again = document.getElementById('dlAgain');
+    document.getElementById('dlCancel').onclick = () => { clearInterval(timer); document.getElementById('meBtn').click(); };
+    const tick = () => {
+      wait--;
+      again.textContent = wait > 0 ? `envíalo de nuevo (${wait} s)` : 'envíalo de nuevo';
+      sendB.textContent = wait > 0 ? `Código enviado · reenviar en ${wait} s` : 'Reenviar código';
+      sendB.disabled = wait > 0;
+      if (wait <= 0) clearInterval(timer);
+    };
+    const send = async () => {
+      if (wait > 0) return;
+      sendB.disabled = true; err.textContent = '';
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+      if (error) {
+        err.textContent = /rate|security purposes|too many/i.test(error.message)
+          ? 'Se enviaron demasiados correos. Espera unos minutos y vuelve a intentarlo.' : tr(error);
+        sendB.disabled = false; return;
+      }
+      document.getElementById('dlStep').hidden = false;
+      form.code.focus();
+      toast(`${ic('check', 16)} Te enviamos un código a tu correo.`);
+      wait = 60; clearInterval(timer); timer = setInterval(tick, 1000); tick();
+    };
+    sendB.onclick = send;
+    again.onclick = send;
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const code = form.code.value.replace(/\D/g, ''), btn = form.querySelector('[type=submit]');
+      if (code.length < 6) { err.textContent = 'Escribe el código de 6 dígitos que llegó a tu correo.'; return; }
+      const rec = lockFor(email);
+      if (rec.until && Date.now() < rec.until) { err.textContent = `⛔ Demasiados intentos fallidos. Vuelve a intentar en ${leftTime(rec.until)}.`; return; }
+      btn.disabled = true; err.textContent = '';
+      const { error } = await sb.auth.verifyOtp({ email, token: code, type: 'email' });
+      if (error) {
+        const fails = (rec.fails || 0) + 1;
+        if (fails >= MAX_TRIES) {
+          setLock(email, { fails: 0, until: Date.now() + LOCK_MS });
+          err.textContent = `⛔ Superaste los ${MAX_TRIES} intentos. Espera ${Math.round(LOCK_MS / 60000)} min y pide un código nuevo.`;
+        } else {
+          setLock(email, { fails, until: 0 });
+          const left = MAX_TRIES - fails;
+          err.textContent = `Código incorrecto o vencido. Te queda${left === 1 ? '' : 'n'} ${left} intento${left === 1 ? '' : 's'}.`;
+        }
+        btn.disabled = false; return;
+      }
+      setLock(email, null);
+      clearInterval(timer);
+      closeSheet();
+      confirmDelete('Correo verificado');
+    };
+  }
+
+  function confirmDelete(ok) {
+    const m = centerBox(`<div style="font-size:13px;color:var(--g)">✅ ${ok}</div>
+      <h4 style="margin:10px 0 8px;font-size:17px">¿Eliminar tu cuenta definitivamente?</h4>
+      <div>Se borrarán tu cuenta <b>@${esc(PROF.nickname || '—')}</b> y todos tus datos.</div>
+      <div style="margin-top:8px"><b style="color:var(--red)">No se puede deshacer.</b></div>
+      <div class="err" style="min-height:18px;font-size:12.5px;color:var(--red);margin-top:8px"></div>
+      <button class="btn danger" data-yes>Sí, eliminar mi cuenta</button>
+      <button class="btn dark" data-no>Cancelar</button>`);
+    m.querySelector('[data-no]').onclick = () => { m.remove(); toast('Tu cuenta no se eliminó.'); };
+    m.querySelector('[data-yes]').onclick = async (e) => {
+      e.target.disabled = true;
+      const { error } = await sb.rpc('delete_my_account');
+      if (error) { m.querySelector('.err').textContent = tr(error); e.target.disabled = false; return; }
+      const uid = ME.id;
+      clearTimeout(syncT); ME = null; PROF = null;
+      Object.keys(localStorage).filter((k) => k.includes(uid)).forEach((k) => localStorage.removeItem(k));
+      m.remove();
+      gateBlocked = true;                 // al cerrar sesión, no volver a la pantalla de ingreso
+      document.getElementById('meBtn').hidden = true;
+      if (document.getElementById('sheet')?.classList.contains('on')) closeSheet();
+      ov.classList.remove('out');
+      ov.innerHTML = AUTH_TOP + `<div class="ok">Tu cuenta y todos tus datos fueron eliminados.<br>Gracias por prepararte con AIRMAN. ¡Siempre Arriba!</div>
+        <button class="btn dark" style="margin-top:16px" id="back">Volver al inicio</button>` + AUTH_FOOT;
+      ov.querySelector('#back').onclick = () => location.reload();
+      sb.auth.signOut().catch(() => {});
+    };
+  }
+
 
   /* ---------- arranque ---------- */
   view('loading');
